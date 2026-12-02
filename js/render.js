@@ -391,9 +391,12 @@ function animarCifrasPronto(raiz){ clearTimeout(cifrasPendientes); cifrasPendien
 // dejaría meses en cero donde sí hubo actividad (ver el comentario de la serie en
 // js/data/resumen.js). Si alguna vez se agrega, tiene que ser con esa salvedad resuelta, no
 // mostrando ceros.
+// `txt` es la cifra exacta —la del encabezado y la del title de cada punto— y `corto` es la que
+// se escribe ENCIMA del punto, donde el ancho disponible es el que hay entre dos meses. Con el
+// gasto las dos no pueden ser la misma: $ 1.163.778,56 mide el doble de ese espacio.
 const ACT_MEDIDAS = {
-  ot:    {rot:'OT',    valor:m=>m.otConfirmadas, txt:v=>fmt(v),         largo:v=>fmt(v).length,   unidad:'OT confirmadas en el período'},
-  gasto: {rot:'Gasto', valor:m=>m.costo,         txt:v=>'$ '+fmtUSD(v), largo:v=>fmt(v).length+2, unidad:'de gasto confirmado en el período'},
+  ot:    {rot:'OT',    valor:m=>m.otConfirmadas, txt:v=>fmt(v),         corto:v=>fmt(v),       unidad:'OT confirmadas en el período'},
+  gasto: {rot:'Gasto', valor:m=>m.costo,         txt:v=>'$ '+fmtUSD(v), corto:v=>fmtUSDCorto(v), unidad:'de gasto confirmado en el período'},
 };
 let actMedida = 'ot';
 function renderActividadMensual(){
@@ -415,16 +418,16 @@ function renderActividadMensual(){
   const total=vals.reduce((s,v)=>s+v,0);
   // La cifra encima de cada punto solo se escribe si entra. El ancho disponible por punto es el
   // del lienzo dividido los tramos; la cifra se estima en 7px por caracter (11,5px en negrita).
-  // Con el gasto los rotulos son mucho mas largos que con el conteo, asi que en una pantalla
-  // angosta se omiten y el valor queda en el title del punto, que es donde se puede leer sin
-  // que se pisen unos con otros.
+  // Se mide el rotulo CORTO, que es el que se dibuja. En una pantalla angosta igual no entra y
+  // se omite: ahi el valor queda en el title del punto, que es donde se puede leer sin que se
+  // pisen unos con otros.
   const anchoPaso = (cont.clientWidth||600) / Math.max(1,n-1);
-  const masLargo = Math.max(...vals.map(v=>M.largo(v)));
+  const masLargo = Math.max(...vals.map(v=>M.corto(v).length));
   const conCifra = masLargo*7 + 8 <= anchoPaso;
   const puntos=list.map((m,i)=>{
     const v=vals[i];
     return `<span class="lchart-pt${i===pico&&v?' pico':''}" style="left:${x(i).toFixed(2)}%;top:${y(v).toFixed(2)}%;animation-delay:${Math.min(300+i*40,1200)}ms"`+
-      ` title="${escAttr(m.lbl+': '+M.txt(v))}">${conCifra?'<b>'+M.txt(v)+'</b>':''}</span>`;
+      ` title="${escAttr(m.lbl+': '+M.txt(v))}">${conCifra?'<b>'+escHtml(M.corto(v))+'</b>':''}</span>`;
   }).join('');
   const meses=list.map((m,i)=>`<span style="left:${x(i).toFixed(2)}%">${escHtml(m.lbl)}</span>`).join('');
   const cab=document.getElementById('act-cab');

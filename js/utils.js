@@ -3,6 +3,16 @@ const fmt = n => Math.round(n||0).toLocaleString('es-AR');
 const fmt1 = n => (n||0).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const fmt2 = n => (n||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtUSD = n => (n||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+// El monto abreviado, para rotulos que tienen que entrar en pocos pixeles (las cifras encima de
+// los puntos del grafico mensual). $ 1.163.778,56 no entra entre dos meses; $1,16M si. Pierde
+// precision a proposito: el valor exacto siempre queda a mano en el title del punto.
+const fmtUSDCorto = n => {
+  const v = Math.abs(n||0);
+  if(v >= 1e6) return '$'+fmt2((n||0)/1e6)+'M';
+  if(v >= 1e4) return '$'+fmt((n||0)/1e3)+'k';
+  if(v >= 1e3) return '$'+fmt1((n||0)/1e3)+'k';
+  return '$'+fmt(n||0);
+};
 function num(v){ if(v==null) return 0; if(typeof v==='number') return v; let s=String(v).trim(); if(!s) return 0;
   s=s.replace(/\s/g,''); if(s.indexOf(',')>-1 && s.indexOf('.')>-1){ s=s.replace(/\./g,'').replace(',', '.'); }
   else if(s.indexOf(',')>-1){ s=s.replace(',', '.'); } const n=parseFloat(s); return isNaN(n)?0:n; }
