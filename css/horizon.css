@@ -162,7 +162,14 @@
    de 236px al costado del contenido. */
 @media (max-width:900px){
   .shell{display:block}
-  .tabs{position:static;margin-bottom:0;align-items:stretch;padding:14px 12px;gap:3px}
+  /* position:relative y NO static: el velo del menu (.menu-backdrop, tabs.css) es fixed con
+     z-index 45. Sobre un .tabs sin posicionar el z-index:46 de tabs.css queda INERTE —z-index no
+     aplica a elementos estaticos— asi que el velo se dibujaba por encima del desplegable entero y
+     se comia los toques: tocar un modulo caia en el backdrop, que solo cierra el menu. Con
+     relative el z-index vuelve a contar y la lista queda arriba del velo.
+     top:auto anula el top:18px del sticky de escritorio, que con relative correria la lista 18px
+     hacia abajo. */
+  .tabs{position:relative;top:auto;z-index:46;margin-bottom:0;align-items:stretch;padding:14px 12px;gap:3px}
   .tabs.open{margin-bottom:18px}
   /* En el menu desplegable no hay riel: vuelven el rotulo del grupo y el nombre de cada modulo,
      que es lo que se puede tocar con el dedo. El globo se apaga —en una pantalla tactil no hay
