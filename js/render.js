@@ -3214,7 +3214,7 @@ function renderControlHectareasDatos(datos){
       // baseline el pie no se dibuja: no se puede afirmar que no hay novedades si no hubo con que
       // comparar.
       `${D.exc_kpi.hay_baseline&&D.exc_kpi.n_nuevos?`<div class="k-foot">${D.exc_kpi.n_nuevos} nuevo(s)</div>`:''}</div>`+
-    `<div class="kpi"><div class="k-lab">Ha Excedidas Acum.</div><div class="k-val c-r" style="font-size:22px">+${fmt2(D.exc_kpi.ha)}</div></div>`+
+    `<div class="kpi"><div class="k-lab">Ha Excedidas Acum.</div><div class="k-val c-r kpi-val-sm">+${fmt2(D.exc_kpi.ha)}</div></div>`+
     `<div class="kpi"><div class="k-lab">Preparación Repetida</div><div class="k-val c-r">${D.exc_kpi.n_repetidas}</div><div class="k-foot">+${fmt2(D.exc_kpi.ha_repetidas)} ha`+
       `${D.exc_kpi.hay_baseline&&D.exc_kpi.n_nuevas_repetidas?` · ${D.exc_kpi.n_nuevas_repetidas} nuevo(s)`:''}</div></div>`+
     `<div class="kpi"><div class="k-lab">OT Fuera del Plan</div><div class="k-val c-r">${D.exc_kpi.n_sinrtk}</div></div>`;

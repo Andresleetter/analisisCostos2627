@@ -52,6 +52,11 @@
      shell.css porque la corrige, y ANTES de reporte.css, que tiene que seguir ganando en papel.
      Es una sola hoja aditiva: quitando este link el tablero vuelve exactamente a como estaba. -->
 <link rel="stylesheet" href="css/horizon.css">
+<!-- Capa de adaptacion al dispositivo (04/12/2026). Va DESPUES de shell.css y horizon.css porque
+     lo que hace es corregir reglas de esas dos, y una media query no suma especificidad: lo unico
+     que gana es el orden de carga. Antes de reporte.css, que sigue mandando en papel. Quitando
+     este link el tablero vuelve a su comportamiento anterior, sin romper nada. -->
+<link rel="stylesheet" href="css/responsive.css">
 <!-- Ultima a proposito: la hoja de impresion necesita ganarle a las de modulo y al vestido por
      orden de carga, sin subir especificidad. Ver css/reporte.css. -->
 <link rel="stylesheet" href="css/reporte.css">

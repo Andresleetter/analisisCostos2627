@@ -62,7 +62,10 @@
     radial-gradient(40% 30% at 100% 0%,   rgba(255,255,255,.50), transparent 70%),
     rgba(242,246,228,.55);
 }
-@media (max-width:760px){ .page.active{border-radius:22px;padding:14px} }
+/* El padding fijo de 14px era la segunda caja anidada: 28px mas de ancho perdido en telefono.
+   Con clamp cede hasta 10 y el radio acompania — 22px de redondeo en una tarjeta que ocupa casi
+   toda la pantalla se come las esquinas del contenido. */
+@media (max-width:760px){ .page.active{border-radius:clamp(16px,4vw,22px);padding:clamp(10px,2.8vw,16px)} }
 
 /* ================================================================
    2. BARRA FLOTANTE
@@ -262,6 +265,11 @@
    generico de 26px gana y los sube igual. Lo que se quito el 23/10 fue la linea que los llevaba a
    --fs-2xl a proposito. */
 .kpis-exec .k-val{font-size:19px}
+/* Un cuerpo mas chico para una cifra que convive con tres conteos enteros ("24", "31", "0") y no
+   tiene que gritar mas que ellos. Estaba como style="" dentro de render.js, donde ninguna hoja
+   podia corregirlo: en telefono se quedaba en 22px mientras sus tres hermanas bajaban a 15,4 y
+   la fila quedaba despareja. Un estilo en linea le gana a todo menos a !important. */
+.kpi .k-val.kpi-val-sm{font-size:22px}
 /* La UNICA fila que no aguanta los 34px de Airo es la de Servicios, que tiene CINCO KPI en lugar
    de cuatro: a 1320px de pagina cada tarjeta queda en 230px, o sea 190 de ancho util.
    Medido sobre esa caja de 190, con el marcado real de la cifra:
@@ -319,8 +327,13 @@
 /* Calcada de Airo (minga.css:830): 12px, peso 700, gris, fondo suave, 3/10 de padding y radio de
    pildora. Antes usaba --fs-2xs con peso 600 y --radius-pill, que ahora vale 20 y no redondea del
    todo; el 99px deja el canto semicircular pase lo que pase con el alto. */
+/* flex:none era 0 0 auto: la pildora no se encogia nunca. El subtitulo de Consumo en
+   Combustible ("3431 movimientos · OT vinculada: 837 · Solo contratista: 2049 · OT no
+   disponible: 545") mide 513px, y en una pantalla de 342 empujaba el scroll horizontal de la
+   PAGINA ENTERA hasta 553px — el unico desborde de pagina que quedaba en el tablero. Con
+   0 1 auto + min-width:0 la pildora cede y el texto envuelve dentro de ella. */
 .panel h3 span:not(.badge){
-  flex:none;
+  flex:0 1 auto;min-width:0;
   font-family:var(--font-sans);font-size:12px;font-weight:700;letter-spacing:0;
   color:var(--muted);background:var(--pista);
   border-radius:99px;padding:3px 10px;
@@ -546,7 +559,9 @@ tr.open .ip-caret{color:var(--acento)}
      angosto y dentado: a lo ancho se lee como la lista de secciones que es. */
   .subtabs{width:auto}
   .subtab{justify-content:flex-start}
-  .kpis,.gkpis{padding:var(--sp-4);border-radius:var(--radius-lg)}
+  /* El padding de .kpis/.gkpis se saco: esos dos contenedores no tienen fondo ni borde, asi que
+     el padding no separaba nada de nada — solo restaba 24px de ancho util en telefono. El aire
+     entre tarjetas lo da el gap. Ver css/responsive.css, seccion 1. */
   .panel{padding:var(--sp-5) var(--sp-4);border-radius:var(--radius-md)}
 }
 @media(max-width:560px){
@@ -563,7 +578,6 @@ tr.open .ip-caret{color:var(--acento)}
   .top .b-txt{grid-column:1;grid-row:2}
 }
 @media(max-width:480px){
-  .kpis,.gkpis{padding:var(--sp-3)}
   .brand img{height:32px}
 }
 
@@ -915,10 +929,12 @@ tr.dethead>td{background:var(--bg)!important;color:var(--muted)}
    corte a las otras dos grillas.
    Tambien se suelta el nowrap de la fila de cinco: a una tarjeta por fila sobra lugar, y si
    alguna vez faltara, es preferible que la cifra baje de linea a que se corte. */
-@media (max-width:480px){
-  .kpis,.gkpis{grid-template-columns:minmax(0,1fr)}
-  .gkpis:has(> :nth-child(5)) .k-val{white-space:normal}
-}
+/* ANULADO el 04/12/2026. Esta regla bajaba las dos grillas a UNA tarjeta por fila, y era la
+   consecuencia —no la causa— de que el ancho util fuera de 198px: con las cuatro cajas
+   anidadas sacadas quedan 258 y dos tarjetas entran sin cortar ninguna cifra, medido contra
+   "$ 12.716.823,66". Lo que hace entrar la cifra ahora es el @container de css/responsive.css,
+   que mide la tarjeta en vez del viewport. El Resumen Ejecutivo SI se queda en una por fila,
+   pero por jerarquia (resumen.css:25), no por falta de lugar. */
 /* Quien pidio menos movimiento no ve crecer nada: las barras aparecen ya en su largo final. */
 @media (prefers-reduced-motion:reduce){
   .bar-fill,.sopbar>div,.pu-bar>i,.opex-bar-fill{animation:none!important}

@@ -164,12 +164,73 @@
     window.setTimeout(function(){ caja.hidden = false; }, 500);
   }
 
+  // ---------------------------------------------------------------- tablas que se deslizan
+  // Una tabla ancha scrollea de costado DENTRO de su panel, para no empujar el scroll horizontal
+  // de la pagina entera (tables.css, .scroll). Con el mouse eso se opera arrastrando; con el
+  // teclado, no: un <div> con overflow no recibe foco, asi que las columnas de la derecha eran
+  // inalcanzables sin mouse. WCAG 2.1.1 pide que todo lo operable lo sea por teclado.
+  //
+  // Se marca como region enfocable SOLO cuando de verdad hay algo que correr (scrollWidth >
+  // clientWidth). Poner tabindex en los 22 contenedores del tablero agregaria 22 paradas de
+  // tabulacion vacias, que es el problema opuesto. Por eso se reevalua cada vez que la tabla
+  // cambia de tamanio — al llegar los datos, al filtrar, al rotar el telefono.
+  //
+  // El nombre sale del <h3> del panel, sin la pildora del subtitulo: "Consumo", "Ingresos",
+  // "Lotes con Exceso de Superficie…". Un lector de pantalla anuncia "region, Consumo".
+  function marcarTablasDeslizables(){
+    var cajas = document.querySelectorAll('.scroll');
+    if(!cajas.length) return;
+
+    function nombre(caja){
+      var panel = caja.closest ? caja.closest('.panel') : null;
+      var h3 = panel ? panel.querySelector('h3') : null;
+      if(!h3) return 'Tabla de datos';
+      // Solo los nodos de TEXTO del h3: asi quedan afuera la pildora del subtitulo y el boton de
+      // informe, que no son parte del nombre de la tabla.
+      var txt = '';
+      for(var i = 0; i < h3.childNodes.length; i++){
+        var n = h3.childNodes[i];
+        if(n.nodeType === 3) txt += n.nodeValue;
+      }
+      txt = txt.replace(/\s+/g, ' ').trim();
+      return txt || 'Tabla de datos';
+    }
+
+    function evaluarCaja(caja){
+      if(caja.scrollWidth > caja.clientWidth + 1){
+        if(caja.getAttribute('tabindex') === '0') return;
+        caja.setAttribute('tabindex', '0');
+        caja.setAttribute('role', 'region');
+        caja.setAttribute('aria-label', nombre(caja));
+      } else if(caja.hasAttribute('tabindex')){
+        caja.removeAttribute('tabindex');
+        caja.removeAttribute('role');
+        caja.removeAttribute('aria-label');
+      }
+    }
+
+    var obs = ('ResizeObserver' in window) ? new ResizeObserver(function(entradas){
+      for(var i = 0; i < entradas.length; i++) evaluarCaja(entradas[i].target);
+    }) : null;
+
+    for(var i = 0; i < cajas.length; i++){
+      evaluarCaja(cajas[i]);
+      if(obs) obs.observe(cajas[i]);
+    }
+    // El ResizeObserver no se dispara si la tabla cambia de ancho porque cambio el de la ventana
+    // sin cambiar el del contenedor; el listener cubre ese caso y el de rotar el telefono.
+    window.addEventListener('resize', function(){
+      for(var j = 0; j < cajas.length; j++) evaluarCaja(cajas[j]);
+    });
+  }
+
   function iniciar(){
     vigilarScroll();
     prepararRevelado();
     espejarPestanaActiva();
     vigilarBadges();
     avisarNovedades();
+    marcarTablasDeslizables();
   }
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);

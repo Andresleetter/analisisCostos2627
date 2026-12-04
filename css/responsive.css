@@ -1,0 +1,326 @@
+/* ================================================================
+   ADAPTACIÓN AL DISPOSITIVO
+   ================================================================
+   Esta hoja no agrega estilo nuevo: decide cuánto del ancho se lleva el marco y cuánto el dato.
+   Se carga DESPUÉS de shell.css y horizon.css a propósito — casi todo lo que hay acá corrige
+   reglas de esas dos hojas, y una media query NO suma especificidad, así que lo único que gana
+   es el orden de carga. css/reporte.css sigue siendo la última: ninguna regla de acá entra en
+   el papel (todas viven bajo una consulta de ancho o de puntero, que en impresión no aplican).
+
+   EL PROBLEMA, medido el 04/12/2026 en 342px sobre el módulo de Combustible:
+
+     ancho de pantalla                     342 px
+     − padding de .wrap            26+26  =  52      base.css
+     − padding de .page.active     14+14  =  28      shell.css:65
+     − padding de .kpis            12+12  =  24      shell.css:549
+     − padding de .kpi             20+20  =  40      shell.css:216
+     = ancho útil para la cifra             198 px   (58 % de la pantalla)
+
+   Cuatro cajas anidadas, y las dos del medio sin fondo ni borde propio — o sea invisibles — se
+   comían el 42 % del ancho. Con 198px no entraba una cifra de plata al lado de otra, así que las
+   tarjetas habían tenido que caer a UNA por fila (shell.css:918). Resultado: los cuatro
+   indicadores de Combustible ocupaban 440px de alto y el Balance quedaba a dos pantallas del
+   Stock Inicial, que es justo la comparación que el módulo existe para hacer.
+
+   LA CORRECCIÓN es sacar las cajas que no se ven, no achicar la letra: con el marco fluido
+   quedan 258px útiles en la misma pantalla (75 %), que alcanzan para dos tarjetas por fila.
+
+   CRITERIO DE CORTES. No hay un corte "para teléfono": hay tres, y cada uno existe porque algo
+   concreto deja de entrar.
+     900px  el riel de módulos pasa a menú (ya existía, tabs.css) y las grillas de 4/5 bajan a 2.
+     860px  la fila de filtros deja de ser una fila: los pares etiqueta+control no entran.
+     480px  último escalón de aire; por debajo el marco ya está en su mínimo y no se toca más.
+   Las tarjetas de KPI además se miden a sí mismas con @container, no al viewport: la misma
+   tarjeta se usa en siete módulos y en tres anchos de columna distintos. */
+
+
+/* ================================================================
+   0. EL PAPEL NO ES UNA PANTALLA ANGOSTA
+   ================================================================
+   Todas las consultas de esta hoja empiezan con `screen and`, y no es decoración: una hoja A4 a
+   96ppp mide 794px de ancho, así que una `@media (max-width:900px)` suelta TAMBIÉN se aplica al
+   imprimir. Sin el `screen and`, el informe de Combustible saldría del papel con la maqueta de
+   teléfono: los KPI con el cuerpo medido contra una tarjeta de 400px y la barra de secciones de
+   Auditoría convertida en una tira deslizable — que en papel no se desliza, se corta.
+
+   El único ajuste que sí llega al papel es el padding de .wrap (base.css), que ahora es fluido.
+   Se vuelve a fijar acá en los 26px de siempre para que el margen del informe no cambie. */
+@media print{
+  .wrap{padding:22px 26px 60px}
+}
+
+
+/* ================================================================
+   1. EL MARCO · que el ancho sea del dato
+   ================================================================ */
+/* Las dos cajas intermedias (.kpis y .gkpis) no tienen fondo ni borde: su padding solo restaba
+   ancho. Se anula en todo el rango angosto. El aire entre tarjetas lo da el gap, que sí se ve. */
+@media screen and (max-width:900px){
+  .kpis,.gkpis{padding:0;gap:10px}
+}
+@media screen and (max-width:480px){
+  .kpis,.gkpis{gap:8px}
+  /* El panel es la última caja con fondo propio: conserva su padding, pero del tamaño del
+     teléfono. 24/26 son las medidas de escritorio (shell.css:301). */
+  .panel{padding:14px 13px}
+  .panel.sub{padding:16px 0 0}
+}
+
+
+/* ================================================================
+   2. TARJETAS DE INDICADOR · dos por fila, medidas contra sí mismas
+   ================================================================ */
+/* La cifra se dimensiona con cqi (1 % del ancho de SU PROPIA tarjeta), no con vw. Una tarjeta de
+   KPI aparece en siete módulos, dentro de grillas de 4 y de 5 columnas, y en el hero del Resumen:
+   el viewport no dice nada sobre cuánto ancho tiene realmente.
+
+   El 12 no es a ojo. Se midió con la tipografía real (Plus Jakarta Sans 800) la cifra más larga
+   que el tablero puede llegar a mostrar, "$ 12.716.823,66" — los 1,8 millones de hoy con un dígito
+   de más, para no tener que volver acá cuando el gasto crezca:
+
+       cuerpo   14px  15   16   17   18   20   22   26
+       ancho    107   115  123  130  138  153  168  200 px
+
+   1cqi es el 1 % de la caja de CONTENIDO de la tarjeta (ya sin su padding), así que el cálculo
+   sale directo. Con 12,5cqi, medido contra esa peor cifra:
+
+       pantalla   contenido de la tarjeta   cuerpo   ancho de la cifra   sobra
+         320 px            112 px            14 px        107 px          5 px
+         342               123               15,4         118             5
+         400               151               18,9         145             6
+         480               187               23,4         180             7
+
+   Entra en los cuatro sin elipsis. Con los montos reales de hoy —"$ 1.445.923,66" es la cifra más
+   larga que muestra el tablero— el margen sube a 9px en el caso más apretado.
+
+   El techo de 26px es el cuerpo histórico del KPI (--fs-2xl): a 900px de pantalla la tarjeta ya
+   mide 400px y sin tope la cifra se iría a 41. El piso de 14px es el cuerpo del texto de tabla:
+   por debajo deja de leerse como cifra destacada. */
+@media screen and (max-width:900px){
+  .kpis:not(.kpis-exec)>.kpi,.gkpis>.gkpi{
+    container-type:inline-size;
+    min-height:0;            /* kpis.css:3 fija 96px: con 2 columnas sobra alto, no falta */
+    padding:13px 14px;
+  }
+  .kpis:not(.kpis-exec) .k-val,.gkpis .k-val,.kpi .k-val.kpi-val-sm,
+  /* La fila de CINCO de Servicios tiene su propio cuerpo fijo (shell.css:276, un clamp calculado
+     para una tarjeta de escritorio de 230px) y le gana a la línea de arriba por especificidad: su
+     selector lleva un :has(). Se repite la forma para que acá mande la medida de la tarjeta.
+     Sin esto, "$ 3.463.830,21" salía a 22px dentro de 123px de tarjeta y se cortaba. */
+  .gkpis:has(>:nth-child(5)) .k-val{
+    font-size:clamp(14px,12.5cqi,26px);
+    white-space:nowrap;      /* la cifra nunca se parte entre el signo y el número */
+  }
+  .kpis:not(.kpis-exec) .k-lab,.gkpis .k-lab{font-size:11px;line-height:1.3}
+  /* El pie es contexto, no dato: antes se truncaba con "…" en una línea. En una tarjeta angosta
+     eso borraba la mitad de la frase; en dos líneas entra entera casi siempre, y el recorte —si
+     hace falta— cae recién en la tercera. */
+  /* El pie del hero del Resumen conserva su cuerpo (es el indicador principal) pero también deja
+     de recortarse: "ejecutado en 3.785 órdenes confirmadas" terminaba en "confirmad…". */
+  .hero .kpis-exec .k-foot{
+    white-space:normal;line-height:1.35;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .kpis:not(.kpis-exec) .k-foot,.gkpis .k-foot{
+    font-size:11px;line-height:1.3;margin-top:3px;
+    white-space:normal;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  /* La unidad y los decimales se conservan siempre; lo que cambia es el peso visual. */
+  .kpis:not(.kpis-exec) .k-val small,.gkpis .k-val small{font-size:.55em}
+  /* Servicios tiene CINCO tarjetas. En dos columnas la quinta quedaba sola y angosta: ocupa la
+     fila entera, que además la distingue como el total que es. */
+  .gkpis:has(>:nth-child(5))>:nth-child(5):last-child{grid-column:1/-1}
+}
+@media screen and (max-width:480px){
+  .kpis:not(.kpis-exec)>.kpi,.gkpis>.gkpi{padding:11px 12px}
+  /* El hero del Resumen se queda en una tarjeta por fila a propósito: son los indicadores
+     PRINCIPALES de la campaña y uno de ellos lleva barra segmentada y botón. Lo que se achica es
+     el aire, no la jerarquía. */
+  .hero .kpis-exec .kpi{padding:15px 16px}
+}
+
+
+/* ================================================================
+   3. FILTROS · de fila dentada a formulario alineado
+   ================================================================ */
+/* .gfilter es un flex de hermanos sueltos: etiqueta, control, etiqueta, control… En pantalla
+   angosta cada control conservaba su min-width de 200px (gastos.css:7) y las etiquetas, de largo
+   distinto, los dejaban arrancando cada uno en una x distinta: cuatro filtros, cuatro sangrías.
+
+   Pasa a grilla sin tocar el HTML: la colocación automática manda la etiqueta a la columna 1 y su
+   control a la 2, porque vienen en ese orden. Las etiquetas quedan alineadas entre sí y los
+   controles también, que es lo que hace que se lea como un formulario y no como una bolsa.
+   Entre 600 y 860px la grilla tiene CUATRO columnas, o sea dos pares por fila: a ese ancho entran,
+   y el bloque de Insumos por Parcela —que tiene ocho filtros— baja de ocho filas a cuatro. */
+@media screen and (max-width:860px){
+  .gfilter{
+    display:grid;
+    grid-template-columns:max-content minmax(0,1fr);
+    align-items:center;
+    column-gap:10px;row-gap:6px;
+    margin-bottom:12px;
+  }
+  /* El padding de la barra lo fija .isla .gfilter (horizon.css:212) en 14/18, que es medida de
+     escritorio. Se repite la especificidad para bajarlo sin tocar aquella hoja. */
+  .isla .gfilter,.gfilter{padding:10px 11px}
+  .gfilter label{justify-self:start;line-height:1.25}
+  /* El control pierde dos puntos de cuerpo y cuatro de padding lateral: la fila baja de 40 a 34px
+     y entra un filtro más por pantalla. En pantalla táctil el bloque 6 lo vuelve a subir a 44,
+     que es el mínimo para el dedo — ahí la densidad cede ante poder tocarlo. */
+  .gfilter select,.gfilter .ha-selector-toggle{font-size:12.5px;padding:7px 10px}
+  /* min-width:0 + width:100% — el control toma la columna entera y ni crece ni la desborda. Va
+     con selector descendente y no con hijo directo para igualar la especificidad de gastos.css:7,
+     que es la regla que fija los 200px. */
+  .gfilter select,.gfilter input,.gfilter .ha-selector-toggle{min-width:0;width:100%;max-width:none}
+  .gfilter .ha-selector{min-width:0;width:100%}
+  /* Lo que no es par etiqueta+control ocupa la fila entera: notas, contadores y botones. Un botón
+     de ancho completo al pie del bloque es además un objetivo táctil cómodo. */
+  .gfilter>button,.gfilter>span,.gfilter>p,.gfilter .fnote,.gfilter .gfilter-cuenta{
+    grid-column:1/-1;justify-self:stretch;margin:0;
+  }
+  .gfilter .fnote,.gfilter .gfilter-cuenta{
+    white-space:normal;text-align:left;line-height:1.4;
+  }
+  /* Los tres botones con id propio: su regla original los empuja con margin-left:auto y gana por
+     tener un id. Se repite la especificidad para devolverlos a la fila completa. */
+  .isla .gfilter>#comb-print,.gfilter>#al-img,.gfilter>#ha-limpiar{
+    grid-column:1/-1;justify-self:stretch;width:100%;margin:0;
+  }
+  /* El menú desplegable de Servicio/Lote se ancla al control, que ahora ocupa la columna: deja de
+     necesitar el ancho mínimo de 280px que lo hacía sobresalir del panel. */
+  .ha-selector-menu{width:100%;min-width:0;max-width:none}
+}
+/* De 400 a 860px el par pasa a leerse en VERTICAL —rótulo arriba, control abajo— y entran dos
+   pares por fila. Un bloque de seis filtros baja de 6 filas a 3.
+   Por qué recién en 400 y no antes: en dos columnas el control queda en (ancho − 32) / 2. En 400px
+   eso son 174px, donde "Toda la Campaña" entra entera; en 342 serían 145 y el propio valor elegido
+   se cortaría. Un filtro que no deja leer lo que está filtrando no ahorra nada.
+
+   La colocación es por POSICIÓN y no por clase, porque todas las barras del tablero tienen la
+   misma forma: rótulo, control, rótulo, control… Los hijos 4n+1 y 4n+2 (el primer par) van a la
+   columna izquierda y los 4n+3 y 4n+4 (el segundo) a la derecha; `dense` es lo que deja que el
+   segundo par suba a la fila del primero en vez de arrancar más abajo. Notas y botones no entran
+   en el reparto —el selector los excluye— y siguen ocupando la fila entera. */
+@media screen and (min-width:400px) and (max-width:860px){
+  .gfilter:has(>:nth-child(4)){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-flow:row dense;
+    align-items:end;
+    column-gap:12px;row-gap:3px;
+  }
+  .gfilter:has(>:nth-child(4))>:is(label,select,.ha-selector):nth-child(4n+1),
+  .gfilter:has(>:nth-child(4))>:is(label,select,.ha-selector):nth-child(4n+2){grid-column:1}
+  .gfilter:has(>:nth-child(4))>:is(label,select,.ha-selector):nth-child(4n+3),
+  .gfilter:has(>:nth-child(4))>:is(label,select,.ha-selector):nth-child(4n+4){grid-column:2}
+  /* El aire que separa un par del siguiente va arriba del rótulo, no entre rótulo y control: así
+     el par se lee como una sola cosa. */
+  .gfilter:has(>:nth-child(4))>label{margin-top:7px}
+  .gfilter:has(>:nth-child(4))>label:first-child,
+  .gfilter:has(>:nth-child(4))>label:nth-child(3){margin-top:0}
+  /* A partir de acá el botón ya no necesita ocupar el ancho entero para ser cómodo de tocar: una
+   barra negra de borde a borde pesaba más que los filtros que encabeza. Vuelve a la derecha, que
+   es donde está en escritorio. */
+  .isla .gfilter>#comb-print,.gfilter>#al-img,.gfilter>#ha-limpiar{
+    justify-self:end;width:auto;margin-top:8px;padding-inline:20px;
+  }
+}
+/* La barra de sub-filtros de Servicios (contratista / cultivo) sigue el mismo criterio. */
+@media screen and (max-width:600px){
+  .scontr{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;
+    column-gap:10px;row-gap:8px}
+  .scontr select{min-width:0;width:100%}
+}
+
+
+/* ================================================================
+   4. TABLAS · un solo eje de scroll
+   ================================================================ */
+@media screen and (max-width:760px){
+  /* .scroll tiene max-height:560px (tables.css:30). En un teléfono de 549px de alto eso es un
+     scroll vertical DENTRO de otro scroll vertical: el dedo no sabe cuál va a mover y la página
+     se traba. La tabla crece a su alto y scrollea la página; adentro queda solo el eje
+     horizontal, que es el que la tabla sí necesita para no perder columnas. */
+  .scroll,.scroll-tall{max-height:none;overflow-y:visible}
+  /* Sin contenedor que scrollee en vertical, la cabecera pegajosa no tiene a qué pegarse. */
+  .scroll table th{position:static}
+  /* Celdas un punto más apretadas: con el scroll horizontal dentro del panel, lo que se gana es
+     cuántas columnas se ven de una. Ningún valor cambia. */
+  .scroll table{font-size:11.5px}
+  .scroll th{padding:6px 7px}
+  .scroll td{padding:7px 7px}
+}
+/* El contenedor que scrollea de costado es una región enfocable: quien navega con teclado tiene
+   que poder llegar a ella y moverla con las flechas. El tabindex y el nombre los pone js/ui.js. */
+.scroll:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+
+/* ================================================================
+   5. NAVEGACIÓN
+   ================================================================ */
+/* Las sub-secciones (Infraestructura / Insumos por Parcela / Siembra por Parcela) se apilaban una
+   por fila: tres botones, 120px de alto, antes de la primera cifra. Pasan a una tira que se
+   desliza de costado — la misma solución de cualquier app con más secciones que ancho. */
+@media screen and (max-width:900px){
+  .subtabs{
+    flex-direction:row;flex-wrap:nowrap;gap:4px;
+    overflow-x:auto;overscroll-behavior-x:contain;
+    scroll-snap-type:x proximity;
+    scrollbar-width:none;
+  }
+  .subtabs::-webkit-scrollbar{display:none}
+  .subtab{flex:0 0 auto;white-space:nowrap;text-align:center;scroll-snap-align:start}
+}
+
+
+/* ================================================================
+   6. OBJETIVOS TÁCTILES
+   ================================================================ */
+/* 44px es el mínimo de WCAG 2.5.5 para pantalla táctil. Va por tipo de PUNTERO y no por ancho de
+   pantalla: una tablet de 1024px se opera con el dedo igual que un teléfono, y un monitor de
+   1024px no. Los selects del tablero medían 37px. */
+@media screen and (pointer:coarse){
+  .gfilter select,.gfilter input,.gfilter button,.gfilter .ha-selector-toggle,
+  .scontr select,.subtab,.tabs .tab,.prob-link,.opex-toggle,
+  .ha-selector-opciones button{
+    min-height:44px;
+  }
+  .ha-selector-opciones button{display:flex;align-items:center}
+  .menu-toggle{min-width:44px;min-height:44px}
+}
+
+
+/* ================================================================
+   7. ENCABEZADO
+   ================================================================ */
+/* En 342px la barra ocupaba 115px —casi un cuarto de la altura visible— para mostrar un logotipo,
+   un botón y una fecha. La fecha baja de cuerpo; el logotipo conserva su alto, que es la firma. */
+@media screen and (max-width:480px){
+  .top{padding:10px 12px;gap:6px 8px;margin-bottom:12px}
+  /* Con `.top` delante: la regla original es .top .t-date (shell.css:138) y sin el ancestro no le
+     gana. La píldora de la fecha ocupaba una fila entera para decir ocho caracteres. */
+  .top .t-date{font-size:11px;padding:4px 10px}
+  /* El aire de arriba de la página: 22px sobre un encabezado que ya está pegado al borde de la
+     pantalla es espacio sin trabajo. */
+  .wrap{padding-top:10px}
+}
+
+
+/* ================================================================
+   8. CONTENIDO QUE NO SE SALE DE SU CAJA
+   ================================================================ */
+/* WCAG 1.4.10: nada se corta ni desborda hasta 320px. Las dos líneas de abajo son el piso. */
+body{overflow-wrap:break-word}
+:where(a,code){overflow-wrap:anywhere}
+/* Gráfico de Actividad por Mes: nueve columnas con su rótulo. Por debajo de 560px los nombres de
+   mes se tocaban; el gráfico mantiene las proporciones y es el rótulo el que se achica. */
+@media screen and (max-width:560px){
+  .colchart{gap:4px;height:130px}
+  .colchart-val,.colchart-lbl{font-size:9px}
+  /* Gráfico de línea de Actividad por Mes: once meses en 300px dejan 27px por punto, y la cifra
+     encima de cada uno pedía 30. Las de dos meses seguidos con valores parecidos se tocaban. Con
+     el cuerpo en 10px y el padding lateral del gráfico reducido, la cifra ocupa 24 y los rótulos
+     dejan de pisarse. Ningún punto se oculta: el gráfico sigue mostrando los once. */
+  .lchart{padding:12px 14px 0}
+  .lchart-pt b{font-size:10px;letter-spacing:-.02em}
+}

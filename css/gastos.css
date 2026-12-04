@@ -88,9 +88,13 @@
 .scroll-tall{max-height:640px}
 @media(max-width:1200px){.gkpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* A dos columnas la tarjeta queda en ~155px y el valor del Gasto Total — el mas largo,
-   "US$ 1.445.923,66" — se cortaba por 6px a 21px de fuente. */
-@media(max-width:900px){.gkpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .gkpi .k-val{font-size:18px}}
+   "US$ 1.445.923,66" — no entra con el cuerpo de escritorio. Acá vivía un `font-size:18px`
+   que lo arreglaba: 18 era el número que entraba en esa tarjeta de 155px, pero la tarjeta mide
+   147px en un teléfono de 342 y 400px en una pantalla de 900, y un valor fijo acierta en uno
+   solo de los tres. Lo reemplaza el clamp con @container de css/responsive.css, que mide la
+   tarjeta en vez de adivinarla. El corte a dos columnas, que es lo que de verdad decide esta
+   regla, se queda. */
+@media(max-width:900px){.gkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Cultivo (Servicios): valores cortos tipo "ARROZ" — mismo criterio que #gcampania, no necesita
    el min-width de 200px del resto de los selects para no empujar la barra a otra línea. */
 #gcultivo{min-width:150px}

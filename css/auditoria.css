@@ -8,7 +8,9 @@
 .subtab:hover{background:#f2f6ef;color:var(--ink)}
 .subtab.active{background:var(--teal);color:#fff}
 .audit-view{display:none} .audit-view.active{display:block}
-@media(max-width:900px){.subtabs{flex-direction:column;gap:2px}.subtab{text-align:left}}
+/* El apilado vertical (una seccion por fila) lo reemplaza la tira deslizable de
+   css/responsive.css, seccion 5: tres botones apilados son 120px de alto antes de la primera
+   cifra, y en un telefono eso es un cuarto de la pantalla. */
 
 /* Barra de filtros de Insumos por Parcela: son 8 selects, muchos más que las otras pestañas. En
    escritorio entran en una sola fila gracias al min-width reducido (el de .gfilter es 200px, que

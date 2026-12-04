@@ -84,7 +84,12 @@ body{font-family:var(--font-sans);background:var(--bg);color:var(--ink);line-hei
 /* 1320px es el ancho de Airo (--ancho:min(1320px,100vw - 2*var(--pad)) en minga.css). Los 1220
    anteriores venian de las siete columnas del Detalle por Servicio; 1320 les da MAS lugar, no
    menos, asi que el motivo de aquel limite se respeta igual. */
-.wrap{max-width:1320px;margin:0 auto;padding:22px 26px 60px}
+/* El padding lateral era 26px FIJO a cualquier ancho. En un telefono de 342px eso son 52px —el
+   15% de la pantalla— gastados en margen, y es la primera de las cuatro cajas anidadas que
+   dejaban la cifra con 198px utiles (ver css/responsive.css). Pasa a clamp: en >=1084px de
+   ventana sigue dando los 26 de siempre, asi que el escritorio no cambia; abajo de eso cede
+   hasta 10. El aire de abajo acompania, que en telefono 60px es media pantalla vacia. */
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,2vw,22px) clamp(10px,2.4vw,26px) clamp(30px,6vw,60px)}
 #app{display:none}
 /* !important: sin esto, una regla posterior con la misma especificidad (ej. .kpis{display:grid})
    puede ganarle a .hidden en el cascade y el bloque queda visible pese a la clase. */
