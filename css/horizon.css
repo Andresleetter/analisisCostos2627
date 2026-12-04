@@ -202,6 +202,11 @@
 
 /* ---- Tarjetas ---- */
 .isla .panel{box-shadow:var(--hz-shadow)}
+/* El panel anidado NO es tarjeta: shell.css:344 lo deja transparente, sin borde ni radio. La regla
+   de arriba tiene su misma especificidad (0,2,0) y esta hoja carga despues, asi que le devolvia la
+   sombra — y como no hay caja que la sostenga, lo unico que se veia eran dos rayas verticales
+   grises a los costados del bloque (Ingreso de Insumos, Consumo de Gasoil por Area, etc.). */
+.isla .panel.sub{box-shadow:none}
 .isla .panel h3{letter-spacing:-.01em}
 .isla .kpi{
   background:var(--card);
