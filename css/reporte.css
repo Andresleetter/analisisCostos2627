@@ -13,7 +13,7 @@
 
 @media print{
   /* Fuera los cromos de interfaz: no se pueden tocar en una hoja y solo ocupan lugar. */
-  .tabs,.menu-toggle,.aviso-datos,.prob-link,.opex-toggle,.skip-link{display:none!important}
+  .tabs,.menu-toggle,.aviso-datos,.prob-link,.opex-toggle,.descarga,.skip-link{display:none!important}
   .top{position:static;box-shadow:none;backdrop-filter:none}
   /* Un .panel puede medir varias hojas —el informe de labores repetidas son 6.243px—, asi que NO
      lleva break-inside:avoid: el navegador intenta no partirlo, no entra, y lo empuja entero a la

@@ -502,7 +502,9 @@
         <option value="En Ejecución">En Ejecución</option>
       </select>
       <span class="fnote" id="anote"></span>
-      <button type="button" class="prob-link" id="al-img">Descargar imagen de atrasadas</button>
+      <!-- Boton de icono, el mismo de Airo: la flecha de bajar sobre una bandeja. El numero de OT
+           atrasadas no se dibuja; lo dicen el tooltip y el nombre accesible que pone render.js. -->
+      <button type="button" class="descarga" id="al-img" aria-label="Descargar imagen de las OT atrasadas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.5M7.5 10 12 14.5 16.5 10"/><path d="M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"/></svg></button>
     </div>
     <div class="kpis" id="al-kpis"></div>
     <div class="panel"><h3>OT Pendientes y En Ejecución <span id="al-sub"></span></h3>

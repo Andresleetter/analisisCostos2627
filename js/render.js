@@ -1752,8 +1752,13 @@ function renderAlertas(){
   const nAtrasadas = alertasAtrasadas().length;
   const btnImg = document.getElementById('al-img');
   btnImg.disabled = !nAtrasadas;
-  btnImg.textContent = nAtrasadas ? 'Descargar imagen ('+nAtrasadas+')' : 'Sin atrasadas que compartir';
-  btnImg.title = nAtrasadas ? 'Descarga un PNG con las '+nAtrasadas+' OT atrasadas, para compartir' : '';
+  // Es un boton de icono: el numero NO se dibuja (rompe el cuadrado de 34px), se cuenta en el
+  // tooltip y en el nombre accesible, que es lo que lee un lector de pantalla.
+  const rotuloImg = nAtrasadas
+    ? 'Descargar imagen de las '+nAtrasadas+' OT atrasadas, para compartir'
+    : 'Sin OT atrasadas que compartir';
+  btnImg.title = rotuloImg;
+  btnImg.setAttribute('aria-label', rotuloImg);
   document.getElementById('al').innerHTML = alertas.length ? alertas.map(a=>{
     // Celda de días: SIEMPRE el día real transcurrido (a.diasTranscurridos, sin descontar la
     // tolerancia de 3) — 0d/1d/2d/3d/4d… tal cual, nunca se resta nada acá; la tolerancia solo

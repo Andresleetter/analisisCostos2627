@@ -182,11 +182,16 @@
   .gfilter .fnote,.gfilter .gfilter-cuenta{
     white-space:normal;text-align:left;line-height:1.4;
   }
-  /* Los tres botones con id propio: su regla original los empuja con margin-left:auto y gana por
-     tener un id. Se repite la especificidad para devolverlos a la fila completa. */
-  .isla .gfilter>#comb-print,.gfilter>#al-img,.gfilter>#ha-limpiar{
+  /* Los botones de TEXTO con id propio: su regla original los empuja con margin-left:auto y gana
+     por tener un id. Se repite la especificidad para devolverlos a la fila completa. */
+  .isla .gfilter>#comb-print,.gfilter>#ha-limpiar{
     grid-column:1/-1;justify-self:stretch;width:100%;margin:0;
   }
+  /* El de descargar la imagen NO: es un cuadrado de icono (alertas.css), y estirado a todo el
+     ancho queda una banda con una flechita perdida en el medio. Toma la fila entera igual que los
+     demas —la regla de arriba lo alcanza por ser `button`— pero se queda de su tamanio, contra el
+     borde derecho, que es donde lo pone Airo. */
+  .gfilter>.descarga{justify-self:end;width:auto}
   /* El menú desplegable de Servicio/Lote se ancla al control, que ahora ocupa la columna: deja de
      necesitar el ancho mínimo de 280px que lo hacía sobresalir del panel. */
   .ha-selector-menu{width:100%;min-width:0;max-width:none}
@@ -286,6 +291,8 @@
     min-height:44px;
   }
   .ha-selector-opciones button{display:flex;align-items:center}
+  /* El boton de descarga es un cuadrado de icono: sin esto queda de 44 de alto y 34 de ancho. */
+  .gfilter .descarga{min-width:44px}
   .menu-toggle{min-width:44px;min-height:44px}
 }
 
