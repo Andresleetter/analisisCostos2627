@@ -1844,7 +1844,57 @@ function alertasCargarLogo(){
     img.src = 'img/logo_del_sur.svg';
   });
 }
+// Alto maximo de UNA imagen. Con 86 atrasadas la tira salia de 3.600 px: entra en el PNG pero no se
+// lee —WhatsApp y Telegram la achican hasta que la fila de 12,5 px es ilegible, y el visor de
+// Windows la abre a un tercio—. Por eso se parte en varias, igual que Airo (Portal del Sur,
+// minga.js:2928). 1.850 es poco mas de vez y media el ancho: la proporcion de una captura de
+// pantalla comun, que ningun visor necesita achicar.
+const ALERTAS_IMG_ALTO_MAX = 1850;
+
+// Reparte las secciones en partes que entren en ALERTAS_IMG_ALTO_MAX de alto. Cada seccion arranca
+// en una imagen NUEVA —cortar "En ejecucion" para meter ahi mismo el arranque de "Pendientes"
+// obliga a mirar dos imagenes para leer un solo estado— y, si no entra entera, sigue en la
+// siguiente repitiendo su banda con "(sigue)". Devuelve un arreglo de partes; cada parte, un
+// arreglo de bloques {lbl, total, sigue, filas}.
+function alertasImgPartes(secciones, alto){
+  // La cabecera, el encabezado de columnas y el pie se repiten en cada parte: lo que se reparte es
+  // lo que sobra despues de ellos.
+  const CUPO = ALERTAS_IMG_ALTO_MAX - alto.CAB - alto.TH - alto.PIE;
+  const partes = [];
+  let cur = [], h = 0;
+  const cerrar = () => { if(cur.length) partes.push(cur); cur = []; h = 0; };
+  secciones.forEach(sc=>{
+    cerrar();
+    let i = 0, sigue = false;
+    while(i < sc.filas.length){
+      // Abrir una banda nueva sin que entre al menos una fila debajo deja una imagen terminada en
+      // un titulo huerfano; cuando no entran los dos, el bloque arranca en la parte siguiente.
+      if(h && h + alto.SEC + alto.FILA > CUPO) cerrar();
+      const bloque = {lbl:sc.lbl, total:sc.filas.length, sigue:sigue, filas:[]};
+      h += alto.SEC;
+      // La primera fila del bloque entra siempre: si el cupo fuera tan chico que no entrara
+      // ninguna, el bucle no avanzaria nunca y el navegador se colgaria.
+      while(i < sc.filas.length && (!bloque.filas.length || h + alto.FILA <= CUPO)){
+        bloque.filas.push(sc.filas[i++]); h += alto.FILA;
+      }
+      cur.push(bloque); sigue = true;
+    }
+  });
+  cerrar();
+  return partes;
+}
+
 async function alertasDescargarImagen(){
+  const btn = document.getElementById('al-img');
+  if(btn) btn.disabled = true;   // mientras arma y baja las imagenes
+  try{ await alertasBajarImagenes(); }
+  catch(e){ alert('No se pudo armar la imagen: '+e.message); }
+  // Devolverlo encendido es correcto: sin atrasadas renderAlertas ya lo deja apagado y este
+  // handler no llega a correr.
+  finally{ if(btn) btn.disabled = false; }
+}
+
+async function alertasBajarImagenes(){
   const filas = alertasAtrasadas();
   if(!filas.length) return;
   const logo = await alertasCargarLogo();
@@ -1870,153 +1920,182 @@ async function alertasDescargarImagen(){
   // en su propia seccion, con el nombre que traiga del Excel.
   const sueltas = filas.filter(a => !ALERTAS_IMG_SECCIONES.some(sc => sc.estado === a.estado));
   if(sueltas.length) secciones.push({estado:null, lbl:'Otros estados', filas:sueltas});
-  const H = ALTO_CAB + ALTO_TH + ALTO_PIE
-    + secciones.reduce((t, sc) => t + ALTO_SEC + sc.filas.length*ALTO_FILA, 0);
+  const partes = alertasImgPartes(secciones,
+    {CAB:ALTO_CAB, TH:ALTO_TH, FILA:ALTO_FILA, PIE:ALTO_PIE, SEC:ALTO_SEC});
 
-  // devicePixelRatio fijo en 2: la imagen tiene que salir nitida en cualquier pantalla, no en la
-  // del que la genera. Un equipo sin HiDPI produciria un PNG borroso al abrirlo en un telefono.
-  const DPR = 2;
-  const cv = document.createElement('canvas');
-  cv.width = W*DPR; cv.height = H*DPR;
-  const x = cv.getContext('2d');
-  x.scale(DPR, DPR);
-  const F = (peso, px) => peso+' '+px+'px '+(cs.getPropertyValue('--font-sans').trim()
-    || "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif");
-  // Texto recortado con puntos suspensivos: los nombres de contratista y de servicio no tienen
-  // largo acotado en el Excel y sin esto se pisarian con la columna de al lado.
-  const corta = (txt, max) => {
-    txt = String(txt==null?'':txt);
-    if(x.measureText(txt).width <= max) return txt;
-    let t = txt;
-    while(t.length > 1 && x.measureText(t+'…').width > max) t = t.slice(0, -1);
-    return t+'…';
-  };
-
-  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-
-  // ---- cabecera: el logo y el titulo en la primera linea, el numero y la chapita a la derecha,
-  // y la bajada cruzando entera por abajo.
-  let xTit = PAD;
-  if(logo){
-    const altoLogo = 46, anchoLogo = altoLogo * (logo.naturalWidth/logo.naturalHeight);
-    x.drawImage(logo, PAD, PAD, anchoLogo, altoLogo);
-    xTit = PAD + anchoLogo + 24;
-    // la barrita que separa el logo del titulo, igual que en la cabecera del tablero
-    x.strokeStyle = LINEA; x.lineWidth = 2;
-    x.beginPath(); x.moveTo(xTit-13, PAD+3); x.lineTo(xTit-13, PAD+altoLogo-3); x.stroke();
-    x.lineWidth = 1;
-  }
-  x.fillStyle = TINTA; x.font = F(800, 28);
-  x.fillText('OT Atrasadas', xTit, PAD+28);
   const estV = document.getElementById('aestado').value;
-  x.fillStyle = GRIS; x.font = F(600, 14);
-  x.fillText('Campaña '+D.campania_actual+' · Campo La Teresa'
-    + (estV==='ALL' ? '' : ' · solo '+estV), xTit, PAD+50);
-  // el numero grande, a la derecha
-  x.textAlign = 'right';
-  x.fillStyle = SEV_PILL.r; x.font = F(800, 42);
-  x.fillText(String(filas.length), W-PAD, PAD+38);
-  x.fillStyle = GRIS; x.font = F(700, 12);
-  x.fillText(filas.length===1 ? 'ORDEN ATRASADA' : 'ÓRDENES ATRASADAS', W-PAD, PAD+58);
-  // La última actualización del dato, como chapita, igual que en la cabecera del tablero. Va
-  // ARRIBA y no solo en el pie: es lo primero que pregunta cualquiera que recibe la imagen suelta
-  // —¿de cuándo es esto?— y al pie, en gris chico, se pasa por alto.
-  const selloDato = 'Actualizado ' + selloFechaHora(D.excel_actualizado);
-  x.font = F(700, 12.5);
-  const anSello = x.measureText(selloDato).width + 26, altoSello = 26;
-  const xSello = W-PAD-anSello, ySello = PAD+70;
-  x.fillStyle = '#EDF3EC';
-  x.beginPath(); x.roundRect(xSello, ySello, anSello, altoSello, 13); x.fill();
-  x.fillStyle = TEAL; x.textAlign = 'center';
-  x.fillText(selloDato, xSello+anSello/2, ySello+17);
-  x.textAlign = 'left';
-  // la bajada va abajo de todo y a lo ancho: ahi no se pelea ni con el logo ni con la chapita
-  x.fillStyle = GRIS; x.font = F(600, 13.5);
-  x.fillText('Pendientes o en ejecución pasada su fecha teórica, con más de 3 días de tolerancia. '
-    + 'Dentro de cada estado, de la más atrasada a la menos.', PAD, PAD+128);
+  const fa = D.excel_actualizado;
 
-  // ---- encabezado de la tabla
-  let y = ALTO_CAB;
-  x.fillStyle = GRIS; x.font = F(700, 11.5);
-  let cx = PAD;
-  ALERTAS_IMG_COLS.forEach(c=>{
-    x.textAlign = c.al==='r' ? 'right' : (c.al==='c' ? 'center' : 'left');
-    const tx = c.al==='r' ? cx+c.w-10 : (c.al==='c' ? cx+c.w/2 : cx+2);
-    x.fillText(c.lbl.toUpperCase(), tx, y+25);
-    cx += c.w;
-  });
-  x.textAlign = 'left';
-  x.strokeStyle = LINEA; x.lineWidth = 1;
-  x.beginPath(); x.moveTo(PAD, y+ALTO_TH-.5); x.lineTo(W-PAD, y+ALTO_TH-.5); x.stroke();
-  y += ALTO_TH;
+  // Dibuja UNA parte y devuelve su canvas. La cabecera, el encabezado de columnas y el pie se
+  // repiten en todas: van a llegar sueltas por WhatsApp, asi que cada una tiene que leerse sola.
+  const dibujar = (parte, idx, nPartes) => {
+    const H = ALTO_CAB + ALTO_TH + ALTO_PIE
+      + parte.reduce((t, b) => t + ALTO_SEC + b.filas.length*ALTO_FILA, 0);
+    // devicePixelRatio fijo en 2: la imagen tiene que salir nitida en cualquier pantalla, no en la
+    // del que la genera. Un equipo sin HiDPI produciria un PNG borroso al abrirlo en un telefono.
+    const DPR = 2;
+    const cv = document.createElement('canvas');
+    cv.width = W*DPR; cv.height = H*DPR;
+    const x = cv.getContext('2d');
+    x.scale(DPR, DPR);
+    const F = (peso, px) => peso+' '+px+'px '+(cs.getPropertyValue('--font-sans').trim()
+      || "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif");
+    // Texto recortado con puntos suspensivos: los nombres de contratista y de servicio no tienen
+    // largo acotado en el Excel y sin esto se pisarian con la columna de al lado.
+    const corta = (txt, max) => {
+      txt = String(txt==null?'':txt);
+      if(x.measureText(txt).width <= max) return txt;
+      let t = txt;
+      while(t.length > 1 && x.measureText(t+'…').width > max) t = t.slice(0, -1);
+      return t+'…';
+    };
 
-  // ---- las filas, agrupadas por estado
-  secciones.forEach(sc=>{
-    // La banda de la seccion: el estado y cuantas hay. Va con el fondo suave del tablero para que
-    // se lea como un corte y no como una fila mas.
-    x.fillStyle = '#F3F5F2'; x.fillRect(PAD, y, ANCHO_TABLA, ALTO_SEC);
-    const rot = sc.lbl.toUpperCase();
-    x.fillStyle = TEAL; x.font = F(800, 13);
-    x.fillText(rot, PAD+12, y+25);
-    // el ancho se mide con la MISMA fuente con la que se dibujo el rotulo, antes de cambiarla:
-    // medirlo despues da de menos y el conteo se le pega encima a un rotulo largo
-    const anRot = x.measureText(rot).width;
-    x.fillStyle = GRIS; x.font = F(600, 12);
-    x.fillText(sc.filas.length + (sc.filas.length===1 ? ' orden' : ' órdenes'),
-      PAD+12+anRot+16, y+25);
-    x.strokeStyle = LINEA;
-    x.beginPath(); x.moveTo(PAD, y+ALTO_SEC-.5); x.lineTo(W-PAD, y+ALTO_SEC-.5); x.stroke();
-    y += ALTO_SEC;
-  sc.filas.forEach(a=>{
-    const sev = alertaSeveridad(a);
-    if(sev){ x.fillStyle = SEV_FILA[sev]; x.fillRect(PAD, y, ANCHO_TABLA, ALTO_FILA); }
-    const ft = a.ft ? (('0'+a.ft.getDate()).slice(-2)+'/'+('0'+(a.ft.getMonth()+1)).slice(-2)+'/'+a.ft.getFullYear()) : '-';
-    const val = {dias:a.diasTranscurridos+'d', ot:'OT '+a.ot, serv:a.serv, lote:a.lote,
-                 cult:a.cult, contr:labelContratista(a.contr), ft:ft};
-    cx = PAD;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+
+    // ---- cabecera: el logo y el titulo en la primera linea, el numero y la chapita a la derecha,
+    // y la bajada cruzando entera por abajo.
+    let xTit = PAD;
+    if(logo){
+      const altoLogo = 46, anchoLogo = altoLogo * (logo.naturalWidth/logo.naturalHeight);
+      x.drawImage(logo, PAD, PAD, anchoLogo, altoLogo);
+      xTit = PAD + anchoLogo + 24;
+      // la barrita que separa el logo del titulo, igual que en la cabecera del tablero
+      x.strokeStyle = LINEA; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(xTit-13, PAD+3); x.lineTo(xTit-13, PAD+altoLogo-3); x.stroke();
+      x.lineWidth = 1;
+    }
+    x.fillStyle = TINTA; x.font = F(800, 28);
+    x.fillText('OT Atrasadas', xTit, PAD+28);
+    x.fillStyle = GRIS; x.font = F(600, 14);
+    const bajada = 'Campaña '+D.campania_actual+' · Campo La Teresa'
+      + (estV==='ALL' ? '' : ' · solo '+estV);
+    x.fillText(bajada, xTit, PAD+50);
+    // "parte 2 de 3" pegado al subtitulo y en teal. Las imagenes llegan sueltas y en cualquier
+    // orden: hay que poder ver de un vistazo cuantas son y si falta alguna. Tambien va en el
+    // nombre del archivo. El ancho se mide ANTES de cambiar la fuente, con la que se dibujo.
+    if(nPartes > 1){
+      const anBajada = x.measureText(bajada).width;
+      x.fillStyle = TEAL; x.font = F(800, 14);
+      x.fillText(' · parte '+(idx+1)+' de '+nPartes, xTit+anBajada, PAD+50);
+    }
+    // el numero grande, a la derecha: es el total de atrasadas, el mismo en todas las partes
+    x.textAlign = 'right';
+    x.fillStyle = SEV_PILL.r; x.font = F(800, 42);
+    x.fillText(String(filas.length), W-PAD, PAD+38);
+    x.fillStyle = GRIS; x.font = F(700, 12);
+    x.fillText(filas.length===1 ? 'ORDEN ATRASADA' : 'ÓRDENES ATRASADAS', W-PAD, PAD+58);
+    // La última actualización del dato, como chapita, igual que en la cabecera del tablero. Va
+    // ARRIBA y no solo en el pie: es lo primero que pregunta cualquiera que recibe la imagen suelta
+    // —¿de cuándo es esto?— y al pie, en gris chico, se pasa por alto.
+    const selloDato = 'Actualizado ' + selloFechaHora(D.excel_actualizado);
+    x.font = F(700, 12.5);
+    const anSello = x.measureText(selloDato).width + 26, altoSello = 26;
+    const xSello = W-PAD-anSello, ySello = PAD+70;
+    x.fillStyle = '#EDF3EC';
+    x.beginPath(); x.roundRect(xSello, ySello, anSello, altoSello, 13); x.fill();
+    x.fillStyle = TEAL; x.textAlign = 'center';
+    x.fillText(selloDato, xSello+anSello/2, ySello+17);
+    x.textAlign = 'left';
+    // la bajada va abajo de todo y a lo ancho: ahi no se pelea ni con el logo ni con la chapita
+    x.fillStyle = GRIS; x.font = F(600, 13.5);
+    x.fillText('Pendientes o en ejecución pasada su fecha teórica, con más de 3 días de tolerancia. '
+      + 'Dentro de cada estado, de la más atrasada a la menos.', PAD, PAD+128);
+
+    // ---- encabezado de la tabla
+    let y = ALTO_CAB;
+    x.fillStyle = GRIS; x.font = F(700, 11.5);
+    let cx = PAD;
     ALERTAS_IMG_COLS.forEach(c=>{
-      if(c.k==='dias'){
-        // los dias van en la misma pildora de color que en pantalla
-        const txt = val.dias, an = 44, al = 20;
-        x.fillStyle = sev ? SEV_PILL[sev] : '#EDEDED';
-        const px = cx+c.w/2-an/2, py = y+ALTO_FILA/2-al/2;
-        x.beginPath(); x.roundRect(px, py, an, al, 10); x.fill();
-        x.fillStyle = sev==='y' ? '#5a4500' : (sev ? '#fff' : TINTA);
-        x.font = F(700, 11.5); x.textAlign = 'center';
-        x.fillText(txt, cx+c.w/2, y+ALTO_FILA/2+4);
-      } else {
-        x.fillStyle = c.k==='ot' ? TEAL : TINTA;
-        x.font = F(c.k==='ot' ? 700 : 500, 12.5);
-        x.textAlign = c.al==='r' ? 'right' : 'left';
-        const tx = c.al==='r' ? cx+c.w-10 : cx+2;
-        x.fillText(corta(val[c.k], c.w-12), tx, y+ALTO_FILA/2+4);
-      }
+      x.textAlign = c.al==='r' ? 'right' : (c.al==='c' ? 'center' : 'left');
+      const tx = c.al==='r' ? cx+c.w-10 : (c.al==='c' ? cx+c.w/2 : cx+2);
+      x.fillText(c.lbl.toUpperCase(), tx, y+25);
       cx += c.w;
     });
     x.textAlign = 'left';
-    x.strokeStyle = LINEA;
-    x.beginPath(); x.moveTo(PAD, y+ALTO_FILA-.5); x.lineTo(W-PAD, y+ALTO_FILA-.5); x.stroke();
-    y += ALTO_FILA;
-  });
-  });
+    x.strokeStyle = LINEA; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(PAD, y+ALTO_TH-.5); x.lineTo(W-PAD, y+ALTO_TH-.5); x.stroke();
+    y += ALTO_TH;
 
-  // ---- pie: de cuando es el dato. Una imagen que se comparte sobrevive al tablero, asi que tiene
-  // que decir a que exportacion corresponde o se discute sobre numeros viejos sin saberlo.
-  const fa = D.excel_actualizado;
-  x.fillStyle = GRIS; x.font = F(500, 11.5);
-  x.fillText('Datos de Albor al '+selloFechaHora(fa)
-    +'  ·  Imagen generada el '+selloFechaHora(new Date())
-    +'  ·  Desarrollos del Sur S.A.', PAD, y+32);
+    // ---- las filas de esta parte, agrupadas por estado
+    parte.forEach(b=>{
+      // La banda de la seccion: el estado y cuantas hay. Va con el fondo suave del tablero para que
+      // se lea como un corte y no como una fila mas.
+      x.fillStyle = '#F3F5F2'; x.fillRect(PAD, y, ANCHO_TABLA, ALTO_SEC);
+      const rot = b.lbl.toUpperCase() + (b.sigue ? ' (SIGUE)' : '');
+      x.fillStyle = TEAL; x.font = F(800, 13);
+      x.fillText(rot, PAD+12, y+25);
+      // el ancho se mide con la MISMA fuente con la que se dibujo el rotulo, antes de cambiarla:
+      // medirlo despues da de menos y el conteo se le pega encima a un rotulo largo
+      const anRot = x.measureText(rot).width;
+      // Cuando la seccion viene partida se dice "20 de 52": poner solo el total al lado de 20
+      // filas invita a contar y a pensar que el numero miente.
+      const cuenta = b.filas.length===b.total
+        ? b.total + (b.total===1 ? ' orden' : ' órdenes')
+        : b.filas.length + ' de ' + b.total;
+      x.fillStyle = GRIS; x.font = F(600, 12);
+      x.fillText(cuenta, PAD+12+anRot+16, y+25);
+      x.strokeStyle = LINEA;
+      x.beginPath(); x.moveTo(PAD, y+ALTO_SEC-.5); x.lineTo(W-PAD, y+ALTO_SEC-.5); x.stroke();
+      y += ALTO_SEC;
+      b.filas.forEach(a=>{
+        const sev = alertaSeveridad(a);
+        if(sev){ x.fillStyle = SEV_FILA[sev]; x.fillRect(PAD, y, ANCHO_TABLA, ALTO_FILA); }
+        const ft = a.ft ? (('0'+a.ft.getDate()).slice(-2)+'/'+('0'+(a.ft.getMonth()+1)).slice(-2)+'/'+a.ft.getFullYear()) : '-';
+        const val = {dias:a.diasTranscurridos+'d', ot:'OT '+a.ot, serv:a.serv, lote:a.lote,
+                     cult:a.cult, contr:labelContratista(a.contr), ft:ft};
+        cx = PAD;
+        ALERTAS_IMG_COLS.forEach(c=>{
+          if(c.k==='dias'){
+            // los dias van en la misma pildora de color que en pantalla
+            const txt = val.dias, an = 44, al = 20;
+            x.fillStyle = sev ? SEV_PILL[sev] : '#EDEDED';
+            const px = cx+c.w/2-an/2, py = y+ALTO_FILA/2-al/2;
+            x.beginPath(); x.roundRect(px, py, an, al, 10); x.fill();
+            x.fillStyle = sev==='y' ? '#5a4500' : (sev ? '#fff' : TINTA);
+            x.font = F(700, 11.5); x.textAlign = 'center';
+            x.fillText(txt, cx+c.w/2, y+ALTO_FILA/2+4);
+          } else {
+            x.fillStyle = c.k==='ot' ? TEAL : TINTA;
+            x.font = F(c.k==='ot' ? 700 : 500, 12.5);
+            x.textAlign = c.al==='r' ? 'right' : 'left';
+            const tx = c.al==='r' ? cx+c.w-10 : cx+2;
+            x.fillText(corta(val[c.k], c.w-12), tx, y+ALTO_FILA/2+4);
+          }
+          cx += c.w;
+        });
+        x.textAlign = 'left';
+        x.strokeStyle = LINEA;
+        x.beginPath(); x.moveTo(PAD, y+ALTO_FILA-.5); x.lineTo(W-PAD, y+ALTO_FILA-.5); x.stroke();
+        y += ALTO_FILA;
+      });
+    });
 
-  const nombre = 'OT-atrasadas-'+String(D.campania_actual).replace(/\D+/g, '-')+'-'
-    + fa.getFullYear()+('0'+(fa.getMonth()+1)).slice(-2)+('0'+fa.getDate()).slice(-2)+'.png';
-  cv.toBlob(function(blob){
+    // ---- pie: de cuando es el dato. Una imagen que se comparte sobrevive al tablero, asi que tiene
+    // que decir a que exportacion corresponde o se discute sobre numeros viejos sin saberlo.
+    x.fillStyle = GRIS; x.font = F(500, 11.5);
+    x.fillText('Datos de Albor al '+selloFechaHora(fa)
+      +'  ·  Imagen generada el '+selloFechaHora(new Date())
+      +'  ·  Desarrollos del Sur S.A.'
+      + (nPartes>1 ? '  ·  parte '+(idx+1)+' de '+nPartes : ''), PAD, y+32);
+    return cv;
+  };
+
+  const base = 'OT-atrasadas-'+String(D.campania_actual).replace(/\D+/g, '-')+'-'
+    + fa.getFullYear()+('0'+(fa.getMonth()+1)).slice(-2)+('0'+fa.getDate()).slice(-2);
+  for(let i = 0; i < partes.length; i++){
+    const cv = dibujar(partes[i], i, partes.length);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
     const url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = nombre;
+    a.href = url;
+    a.download = base + (partes.length>1 ? '-parte-'+(i+1)+'-de-'+partes.length : '') + '.png';
     document.body.appendChild(a); a.click(); a.remove();
     // el revoke va diferido: Safari cancela la descarga si la URL muere en el mismo tick
-    setTimeout(()=>URL.revokeObjectURL(url), 1000);
-  }, 'image/png');
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    // El navegador baja de a una: disparadas en el mismo tick Chrome descarta las del medio y
+    // ademas pregunta si permitir "varias descargas". Medio segundo largo entre una y otra evita
+    // las dos cosas.
+    if(i < partes.length-1) await new Promise(res => setTimeout(res, 700));
+  }
 }
 
 // ---- Insumos (no combustible): filtros dependientes Tipo de Insumo -> Insumo, + Mes ----
