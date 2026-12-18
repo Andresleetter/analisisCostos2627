@@ -6,6 +6,8 @@ Dashboard de seguimiento de campaña agrícola (Campo La Teresa). Es una web est
 - **`data/presupuesto-infraestructura-26-27.json`** — 10 ítems con el presupuesto de infraestructura usado en la pestaña Auditoría (`especificacion`, `cantidadPresupuestada`, `unidadMedida`, `costo`, `importeTotal`).
 - **`data/recetas-insumos-26-27.json`** — 239 registros con la dosis por hectárea recomendada por cultivo e insumo. Es una versión **reducida** del presupuesto de insumos: solo dosis, sin costos ni volúmenes. Alimenta el seguimiento de receta de Auditoría de Insumos por Parcela.
 
+- **`data/campanias-cerradas.json`** — las filas de `consultaOT` de las campañas **ya cerradas** (25/26, 24/25, Zafriña25, Zafriña26), sacadas del `.xlsx` para que no pesen en cada subida. Ver **Campañas cerradas**.
+
 - **`data/receta-labores-25-26.json`** — cuántas labores distintas lleva cada cultivo en cada estadio, derivado del export de la campaña 25/26. Es el **divisor** del avance de campo: sin él, la primera labor confirmada sobre un lote lo dejaba en 100 % del estadio (ver **El divisor del avance**).
 
 El `.xlsx` se parsea en el navegador con SheetJS; los JSON **no** pasan por SheetJS (`resp.json()`). A partir de ellos se renderizan KPIs, tablas y alertas.
@@ -185,8 +187,45 @@ período`).
   - `render.js` — todas las funciones que pintan el DOM (`renderAll`, `renderG`, `renderCombustible`, `renderInsumos`, `renderAlertas`, `renderAuditoria`, etc.) y el cambio de pestaña (`show`).
   - `events.js` — conecta los elementos interactivos del HTML (pestañas, selects de filtro, botón de reintento) con las funciones de `render.js`/`loader.js`. El filtro dependiente Tipo de Insumo → Insumo se resuelve acá: el `change` de `#itipo` llama primero a `actualizarFiltroInsumo()` (repuebla `#iinsumo` y limpia la selección si ya no aplica) y **después** a `renderInsumos()`.
   - `loader.js` — descarga el `.xlsx` de campaña (`cargarXLSX()`), el JSON de presupuesto de infraestructura (`cargarJSON()`) y el JSON de recetas (`cargarRecetas()`), los parsea, separa `consultaInsumos` en combustible/existencia inicial/otros insumos, normaliza y valida el presupuesto de infraestructura (`leerPresupuestoInfra()`), y dispara la carga inicial al terminar de cargar el DOM. A eso se suma `cargarRecetaLabores()` (el divisor del avance). Las cuatro descargas van en un mismo `Promise.all`. `cargarJSON()` es genérico y usa el mismo esquema de respaldo que `cargarXLSX()` (el sitio primero, GitHub como plan B una sola vez), y su error **sí** se propaga: sin presupuesto no hay Auditoría. Las de los dos JSON de receta, en cambio, **no pueden tumbar la carga**: si fallan, se registran en consola y devuelven `null` — el dashboard sigue igual, con el seguimiento de receta marcado como no disponible y el avance calculado con el divisor de las labores confirmadas.
-- **`data/`** — los archivos de datos que el dashboard descarga en runtime: `datosCampania2627.xlsx`, `presupuesto-infraestructura-26-27.json`, `recetas-insumos-26-27.json` y `receta-labores-25-26.json` (el divisor del avance, ver **El divisor del avance**). No hay build: se sirven tal cual desde el repo, así que actualizar los datos es commitear estos archivos.
+- **`data/`** — los archivos de datos que el dashboard descarga en runtime: `datosCampania2627.xlsx`, `campanias-cerradas.json` (ver **Campañas cerradas**), `presupuesto-infraestructura-26-27.json`, `recetas-insumos-26-27.json` y `receta-labores-25-26.json` (el divisor del avance, ver **El divisor del avance**). No hay build: se sirven tal cual desde el repo, así que actualizar los datos es commitear estos archivos.
 - **`vendor/xlsx.full.min.js`** — copia sin modificar de [SheetJS](https://sheetjs.com) (`xlsx@0.18.5`), usada para leer el `.xlsx` en el navegador.
+
+## Campañas cerradas (`data/campanias-cerradas.json`)
+
+El `.xlsx` trae **solo la campaña vigente**. Las cerradas viven congeladas en `data/campanias-cerradas.json`, y `loader.js` suma sus filas a `consultaOT` antes de `buildData()`.
+
+**Por qué.** La consulta de Albor filtra por fecha, no por campaña, así que es fácil que la exportación arrastre el historial entero: el 18/12/2026 salió con 28.381 filas y **11 MB** en vez de 9.190 y 5 MB. Ese peso se paga **entero en cada subida** —git guarda el `.xlsx` completo cada vez, y si el repo crece demasiado el deploy de Cloudflare falla al clonar—, y es peso de datos que no cambian: una zafra cerrada se trae una vez.
+
+Congelada, 25/26 se sigue viendo igual en los selectores de Campaña del Resumen Ejecutivo, Avance Detallado, Servicios e Insumos por Parcela: las filas entran al mismo arreglo y con la misma forma que las del Excel, así que las calcula el **mismo código** que la campaña vigente. No hay una segunda vía ni números paralelos.
+
+### Congelar una campaña
+
+```
+node tools/congelar-campania.mjs 25/26              informa qué haría, sin tocar nada
+node tools/congelar-campania.mjs 25/26 --escribir   además escribe el JSON
+```
+
+Hay que correrlo sobre un `.xlsx` que **sí** traiga esa campaña (una exportación ancha, hecha a propósito). El archivo guarda varias campañas: congelar una nueva no borra las anteriores.
+
+Formato **columnar** (`columnas` + `filas` como arreglos) y no una lista de objetos: repetir los 65 nombres de columna en cada una de las 13.790 filas de 25/26 lleva el JSON de 7,3 MB a 20 MB.
+
+### Cómo se mezcla, y por qué no se duplica nada
+
+Se descarta la fila congelada cuando el `.xlsx` ya trae **esa misma fila**, no la campaña entera. Importa porque una exportación de 26/27 igual arrastra las pocas líneas de campañas viejas que siguen moviéndose —hoy, el secadero de arroz de 25/26—: descartar la campaña completa por esas perdería las 13.790 congeladas, y sumarlas sin mirar duplicaría cada OT y los costos saldrían al doble.
+
+La clave es **`iD_IT_Orden_Trabajo`**, el id de la *línea* en Albor — no `ordenTrabajo`, que se repite una vez por cada insumo y servicio de la OT. Comprobado contra el dato real: único y nunca vacío en las 28.381 filas de la exportación completa.
+
+La consola del navegador deja el rastro en cada carga: `Campaña 25/26 (congelada el …): +13.570 filas de 13.790, 7.509 OT; 220 ya venían en el .xlsx y no se duplicaron.`
+
+### Cuándo hay que volver a congelar
+
+Una campaña cerrada todavía gotea: 25/26 tuvo 12 líneas en noviembre y 3 en diciembre de 2026, y le quedan 41 líneas sin confirmar (el secadero, más OT de 2025 que nunca se cerraron). Mientras esas líneas sigan apareciendo en la exportación vigente, el tablero las ve igual —la mezcla las suma a las congeladas—. Volver a congelar hace falta cuando se quiere **consolidar** ese goteo, o cuando Albor corrige datos viejos que ya no viajan en la exportación: se pide una exportación ancha, se corre el script de nuevo y se commitea.
+
+El script avisa en pantalla cuando la campaña que está congelando tiene OT sin confirmar.
+
+### Si el archivo no se puede descargar
+
+No pasa nada grave: `cargarCampaniasCerradas()` registra el error y devuelve `null`, igual que las recetas y el baseline. El tablero muestra la campaña vigente como siempre; los selectores de Campaña se quedan sin las anteriores.
 
 ## Filtro de campaña (`CAMPANIA_ACTUAL`)
 

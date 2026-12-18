@@ -1,12 +1,15 @@
 {
  "_comentario": "Foto de Control de Hectareas de la exportacion ANTERIOR, mas el historial de OT a las que les cambiaron la labor. Sirve para dos cosas: marcar que casos aparecieron con la subida actual (ver construirControlHectareas en cultivos.js) y dejar rastro de las correcciones de carga, que si no se pierden al pisarse el .xlsx. OJO: `lotes` y `repetidas` son una FOTO y se reemplazan en cada corrida; `ot_cambiadas` es un HISTORIAL y se acumula, cada entrada fechada con la exportacion que trajo el cambio. Se regenera con `node tools/baseline.mjs --escribir` en cada subida de datos, ANTES de commitear el xlsx.",
- "exportacion_base": "2026-12-15 09:15",
- "commit_base": "334c889",
+ "exportacion_base": "2026-12-18 08:35",
+ "commit_base": "9157628",
  "lotes": [
   "ARROZ|.07A",
+  "ARROZ|.26F",
   "ARROZ|.27G",
   "ARROZ|.27H",
   "ARROZ|.27J/K",
+  "ARROZ|.29B",
+  "ARROZ|.30C",
   "ARROZ|.32B",
   "ARROZ|.34A",
   "ARROZ|.34F",

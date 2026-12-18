@@ -547,6 +547,13 @@ const EXCESO_BASELINE_SRC_JSON = SRC_DATA+"exceso-baseline.json";
 const EXCESO_BASELINE_SRC_JSON_RESPALDO = "https://raw.githubusercontent.com/"+REPO+"/"+BRANCH+"/"+SRC_DATA+"exceso-baseline.json";
 const RECETA_LABORES_SRC_JSON = SRC_DATA+"receta-labores-25-26.json";
 const RECETA_LABORES_SRC_JSON_RESPALDO = "https://raw.githubusercontent.com/"+REPO+"/"+BRANCH+"/"+SRC_DATA+"receta-labores-25-26.json";
+// Campañas CERRADAS que ya no viajan en el .xlsx: sus filas de consultaOT quedan congeladas acá
+// (lo genera tools/congelar-campania.mjs) y js/loader.js las suma a las del Excel antes de
+// buildData. Una zafra cerrada no cambia, pero arrastrarla en cada exportacion duplicaba el peso
+// del .xlsx —y git guarda el archivo entero en cada subida—. Mismo criterio de respaldo que
+// SRC_XLSX, y OPCIONAL: si falla la descarga el tablero muestra la campaña vigente igual.
+const CAMPANIAS_CERRADAS_SRC_JSON = SRC_DATA+"campanias-cerradas.json";
+const CAMPANIAS_CERRADAS_SRC_JSON_RESPALDO = "https://raw.githubusercontent.com/"+REPO+"/"+BRANCH+"/"+SRC_DATA+"campanias-cerradas.json";
 // Cuantos lotes necesita un cultivo/estadio para que su propia receta se considere representativa.
 // Por debajo de esto se usa el RESPALDO: la mediana de las recetas de los demas cultivos del MISMO
 // estadio, para que un cultivo marginal en la campania anterior no aporte un divisor que no

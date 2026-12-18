@@ -196,6 +196,37 @@ function cargarExcesoBaseline(url, urlRespaldo){
     });
 }
 
+// Campañas CERRADAS que ya no viajan en el .xlsx (data/campanias-cerradas.json, lo genera
+// tools/congelar-campania.mjs). Mismo criterio que cargarExcesoBaseline: si falla la descarga NO
+// se propaga el error — la campaña vigente se ve igual, solo que el selector de Campaña del
+// Resumen, Avance, Servicios e Insumos por Parcela se queda sin las anteriores.
+function cargarCampaniasCerradas(url, urlRespaldo){
+  var pedir = function(u){
+    console.log('Iniciando carga:', u);
+    return fetch(conSello(u), {cache:'no-store'}).then(function(resp){
+      console.log('HTTP Status:', resp.status, '(campañas cerradas)');
+      if(!resp.ok) throw new Error('HTTP '+resp.status+' al descargar las campañas cerradas');
+      return resp.json();
+    });
+  };
+  return pedir(url)
+    .catch(function(e){
+      if(!urlRespaldo) throw e;
+      console.warn('No se pudieron cargar las campañas cerradas desde el sitio ('+(e.message||e)+'). Reintentando desde GitHub…');
+      return pedir(urlRespaldo);
+    })
+    .then(function(json){
+      if(!json || !Array.isArray(json.columnas) || !json.campanias || typeof json.campanias!=='object')
+        throw new Error('El JSON de campañas cerradas no trae `columnas` y `campanias`.');
+      return json;
+    })
+    .catch(function(e){
+      console.error('No se pudieron cargar las campañas cerradas:', e.message||e,
+        '— la campaña vigente se ve igual; el selector de Campaña queda sin las anteriores.');
+      return null;
+    });
+}
+
 // ---- Vigilancia: avisar cuando el sitio ya tiene un .xlsx distinto del que se esta mirando ----
 // El dashboard se deja abierto durante horas y el Excel se actualiza varias veces por dia, asi que
 // la pantalla envejece sin que nada lo indique. Al volver a la pestaña se hace UN pedido HEAD
@@ -242,6 +273,51 @@ function vigilarDatosNuevos(){
 function fechaModificacionXLSX(wb){
   var md = wb && wb.Props && wb.Props.ModifiedDate;
   return (md instanceof Date && !isNaN(md)) ? md : null;
+}
+// Suma a consultaOT las filas de las campañas CERRADAS. Quedan en el MISMO arreglo y con la misma
+// forma que las del Excel —una propiedad por columna—, asi que de acá en adelante buildData no
+// distingue de dónde salió cada fila: Resumen Ejecutivo, Avance Detallado, Servicios e Insumos por
+// Parcela las calculan con el mismo código que la campaña vigente. No hay una segunda vía.
+//
+// Se descarta la fila congelada cuando el .xlsx ya trae ESA MISMA fila, no la campaña entera. La
+// consulta de Albor filtra por fecha, no por campaña, asi que una exportación de 26/27 igual
+// arrastra las pocas lineas de campañas viejas que siguen moviéndose (hoy, el secadero de arroz de
+// 25/26). Descartar la campaña completa por esas perdería las 13.790 congeladas; sumarlas sin mirar
+// duplicaría cada OT y los costos saldrían al doble.
+//
+// La clave es iD_IT_Orden_Trabajo, el id de la LÍNEA en Albor — no ordenTrabajo, que se repite una
+// vez por cada insumo y servicio de la OT. Comprobado contra el dato real: único y nunca vacío en
+// las 28.381 filas de la exportación completa.
+function sumarCampaniasCerradas(consultaOT, cerradas){
+  if(!cerradas) return consultaOT;
+  var cols = cerradas.columnas;
+  var iId = cols.indexOf('iD_IT_Orden_Trabajo');
+  if(iId<0){
+    console.error('El archivo de campañas cerradas no trae la columna iD_IT_Orden_Trabajo, que es',
+      'lo que evita duplicar filas. Se ignora entero: regeneralo con tools/congelar-campania.mjs.');
+    return consultaOT;
+  }
+  // Columnas que el .xlsx de hoy tiene y el archivo congelado no (Albor agregó alguna después de
+  // congelar): se rellenan con '' para que las filas viejas tengan la misma forma que las nuevas,
+  // que hojaARows arma con defval:''.
+  var faltantes = Object.keys(consultaOT[0]||{}).filter(function(c){ return cols.indexOf(c)<0; });
+  var yaEstan = {};
+  consultaOT.forEach(function(r){ yaEstan[r.iD_IT_Orden_Trabajo] = true; });
+  Object.keys(cerradas.campanias).forEach(function(camp){
+    var paq = cerradas.campanias[camp] || {};
+    var filas = paq.filas || [];
+    var sumadas = 0, repetidas = 0;
+    for(var f=0; f<filas.length; f++){
+      if(yaEstan[filas[f][iId]]){ repetidas++; continue; }
+      var o = {};
+      for(var i=0;i<cols.length;i++) o[cols[i]] = filas[f][i];
+      for(var j=0;j<faltantes.length;j++) o[faltantes[j]] = '';
+      consultaOT.push(o); sumadas++;
+    }
+    console.log('Campaña '+camp+' (congelada el '+(paq.congelada||'?')+'): +'+sumadas+' filas de '+filas.length+', '+(paq.n_ot||'?')+' OT'+
+      (repetidas ? '; '+repetidas+' ya venían en el .xlsx y no se duplicaron' : '')+'.');
+  });
+  return consultaOT;
 }
 function hojaARows(wb, nombreHoja){
   var sheet = wb.Sheets[nombreHoja];
@@ -348,12 +424,15 @@ function loadData(){
     cargarJSON('presupuesto-infraestructura-26-27.json', INFRA_SRC_JSON, INFRA_SRC_JSON_RESPALDO),
     cargarRecetas(RECETAS_SRC_JSON, RECETAS_SRC_JSON_RESPALDO),
     cargarRecetaLabores(RECETA_LABORES_SRC_JSON, RECETA_LABORES_SRC_JSON_RESPALDO),
-    cargarExcesoBaseline(EXCESO_BASELINE_SRC_JSON, EXCESO_BASELINE_SRC_JSON_RESPALDO)
+    cargarExcesoBaseline(EXCESO_BASELINE_SRC_JSON, EXCESO_BASELINE_SRC_JSON_RESPALDO),
+    cargarCampaniasCerradas(CAMPANIAS_CERRADAS_SRC_JSON, CAMPANIAS_CERRADAS_SRC_JSON_RESPALDO)
   ])
     .then(function(wbs){
       var wb = wbs[0], jsonInfra = wbs[1], recetas = wbs[2], recetaLabores = wbs[3],
-          excesoBaseline = wbs[4];
+          excesoBaseline = wbs[4], campaniasCerradas = wbs[5];
       var consultaOT = hojaARows(wb, HOJA_OT);
+      console.log('consultaOT — registros del .xlsx:', consultaOT.length);
+      sumarCampaniasCerradas(consultaOT, campaniasCerradas);
       var consultaCultivos = hojaARows(wb, HOJA_CULTIVOS);
       var consultaInsumos = hojaARows(wb, HOJA_INSUMOS);
       console.log('consultaOT — registros:', consultaOT.length);
