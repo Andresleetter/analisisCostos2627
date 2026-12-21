@@ -582,13 +582,17 @@ function renderCultivoDetalle(){
     const etapasHtml = c.etapas.length ? c.etapas.map(e=>{
       const col = e.avance==null ? 'o' : color(e.avance);
       const av = e.avance!=null ? Math.round(e.avance)+'%' : e.n_lotes+' lotes';
-      const w = e.avance!=null ? Math.min(e.avance,100) : 0;
+      // Campaña cerrada (sin plan propio, ver sinPlan en cultivos.js): no hay porcentaje, asi que
+      // la barra no mide nada. Va llena y en gris, solo para que la fila no quede con un hueco —
+      // el dato es el texto de lotes y hectareas. Vacia parecia un avance de 0%, que es justo lo
+      // que no es.
+      const barra = e.avance!=null ? {clase:'f-'+col, w:Math.min(e.avance,100)} : {clase:'f-gris', w:100};
       // La tarjeta mide ~274px y no entra una línea más, así que el divisor va como title. El
       // detalle completo está en Avance Detallado (avLineaReceta), que es donde se va a buscarlo.
       const tit = e.receta ? ` title="Divisor: ${fmtDivisor(e.receta.divisor)} labor(es) por lote (referencia campaña ${escHtml(String(e.receta.campania))}${e.receta.origen==='respaldo'?', respaldo de otros cultivos':''})"` : '';
       return `<div class="et-row"${tit}><div class="et-lbl">${e.nombre}</div>
         <div class="et-val c-${col}">${av} <span class="et-ha">· ${fmt2(e.ha_ejec)} ha</span></div>
-        <div class="bar et-bar"><div class="bar-fill f-${col}" style="width:${w}%"></div></div></div>`;
+        <div class="bar et-bar"><div class="bar-fill ${barra.clase}" style="width:${barra.w}%"></div></div></div>`;
     }).join('') : '<div class="et-empty">Sin etapa registrada en OT confirmadas</div>';
     // Abajo queda únicamente Ha planificadas (el plan RTK del cultivo). "Ha ejecutadas" se movió al
     // detalle de cada etapa (arriba) y "OT conf. / total" se retiró a pedido del usuario — ambas
@@ -818,7 +822,10 @@ function renderAvanceDetalladoCultivo(){
       `<div class="av-est-vacio">Sin actividad registrada en OT confirmadas.</div></div>`;
     const col = e.avance==null ? 'o' : color(e.avance);
     const av = e.avance!=null ? fmt1(e.avance)+'%' : e.n_lotes+' lotes';
-    const w = e.avance!=null ? Math.min(e.avance,100) : 0;
+    // Mismo criterio que las tarjetas: sin plan, barra llena y gris (no mide nada) y las ha van
+    // solas, sin el "de 0,00" que salia al comparar contra un plan que no existe.
+    const barra = e.avance!=null ? {clase:'f-'+col, w:Math.min(e.avance,100)} : {clase:'f-gris', w:100};
+    const haEtapa = e.avance!=null ? fmt2(e.ha_ejec)+' ha de '+fmt2(e.ha_plan) : fmt2(e.ha_ejec)+' ha';
     const labores = e.labores.length ? e.labores.map(l=>avFilaLabor(
       nomEtapa+'|'+l.clave, l.nombre, l.nombres,
       `Aporte <b class="c-${col}">${l.aporte_pct==null?'—':fmt1(l.aporte_pct)+'%'}</b>`,
@@ -848,13 +855,18 @@ function renderAvanceDetalladoCultivo(){
         l.ots)).join('')+`</div>` : '';
     return `<div class="av-est">`+
       `<div class="av-est-head"><div class="av-est-nom">${escHtml(nomEtapa)}</div>`+
-      `<div class="av-est-val c-${col}">${av} <span class="av-est-ha">· ${fmt2(e.ha_ejec)} ha de ${fmt2(e.ha_plan)}</span></div></div>`+
-      `<div class="bar av-est-bar"><div class="bar-fill f-${col}" style="width:${w}%"></div></div>`+
+      `<div class="av-est-val c-${col}">${av} <span class="av-est-ha">· ${haEtapa}</span></div></div>`+
+      `<div class="bar av-est-bar"><div class="bar-fill ${barra.clase}" style="width:${barra.w}%"></div></div>`+
       receta+labores+total+sinAp+`</div>`;
   }).join('');
 
+  // Sin plan no hay porcentaje que explicar (campaña cerrada, ver sinPlan en cultivos.js): la
+  // bajada no puede prometer un % que la pantalla no muestra.
+  const bajada = c.tiene_rtk
+    ? 'el % de cada etapa es el mismo del Resumen Ejecutivo, descompuesto en las labores que lo forman'
+    : 'las hectáreas de cada etapa son las mismas del Resumen Ejecutivo, descompuestas en las labores que las forman';
   cont.innerHTML=`<div class="panel av-panel"><h3>${escHtml(c.nombre)} · Avance Detallado por Etapa `+
-    `<span>${sub} · el % de cada etapa es el mismo del Resumen Ejecutivo, descompuesto en las labores que lo forman</span></h3>`+
+    `<span>${sub} · ${bajada}</span></h3>`+
     bloques+`</div>`;
 }
 

@@ -842,6 +842,9 @@ tr.open .ip-caret{color:var(--acento)}
   transform:translateX(-120%);
   animation:brillo 2.8s 1.1s ease-in-out infinite;
 }
+/* La barra gris de las campañas cerradas no mide nada (ver renderCultivoDetalle): el destello la
+   haria ver como una barra llena de verdad. */
+.et-bar .bar-fill.f-gris::after{display:none}
 /* Escalonado: sin esto las cuatro etapas destellan al mismo tiempo y parece un parpadeo del
    bloque entero en vez de un recorrido. */
 .cc-etapas .et-row:nth-child(2) .bar-fill::after{animation-delay:1.5s}
