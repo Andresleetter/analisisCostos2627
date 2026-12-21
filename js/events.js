@@ -396,8 +396,11 @@ document.addEventListener('DOMContentLoaded', function(){
     // pierde lo que haya abierto en las demas.
     const fila = e.target.closest('tr.opex-sub-fila.abrible');
     if(fila){
-      // El chevron no cambia de simbolo: gira por CSS con la clase .open de la fila.
+      // El chevron no cambia de simbolo: gira por CSS segun .cerrada/.abierta del propio span,
+      // que es el contrato de .ip-caret en todo el tablero (ver caretHtml, render.js).
       const abierta = fila.classList.toggle('open');
+      const caret = fila.querySelector('.ip-caret');
+      if(caret){ caret.classList.toggle('abierta', abierta); caret.classList.toggle('cerrada', !abierta); }
       const clave = fila.getAttribute('data-maq');
       fila.closest('table').querySelectorAll('tr[data-maq-de="'+clave+'"]')
         .forEach(tr=>tr.classList.toggle('hidden', !abierta));
@@ -405,9 +408,12 @@ document.addEventListener('DOMContentLoaded', function(){
     }
     const btn = e.target.closest('.opex-toggle');
     if(!btn) return;
-    const detail = btn.closest('.opex-row').querySelector('.opex-detail');
-    const abierto = !detail.classList.contains('hidden');
-    detail.classList.toggle('hidden');
+    // El estado vive en la .opex-row y no en un `hidden` sobre el detalle: el detalle se abre con
+    // una transicion de alto real (ver .opex-detail en resumen.css) y para eso tiene que estar
+    // siempre presente, nunca en display:none.
+    const categoria = btn.closest('.opex-row');
+    const abierto = categoria.classList.contains('abierto');
+    categoria.classList.toggle('abierto', !abierto);
     btn.setAttribute('aria-expanded', String(!abierto));
     btn.textContent = abierto ? 'Ver detalle' : 'Ocultar detalle';
   });

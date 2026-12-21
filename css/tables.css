@@ -6,6 +6,23 @@ tr.grp td{background:#fbf3f2;font-weight:700;border-top:2px solid var(--r);borde
 tr.grp td:first-child{font-size:12.5px}
 tr.dethead td{background:#fbf3f2;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700;padding:2px 8px 6px 22px;border-bottom:1px solid #f0dede}
 tr.det td,tr.det-over td{font-size:11.5px;padding:6px 8px;border-bottom:1px solid #f4f0f0}
+
+/* ---- Apertura de los desplegables ----
+   Las filas de detalle entran con un fundido y un desplazamiento corto en vez de aparecer de
+   golpe. La animación va sobre el <td> y no sobre el <tr>: un transform sobre una fila de tabla
+   no lo aplican todos los motores, sobre la celda sí.
+   Van en tres tiempos y no uno por fila —primero la cabecera del detalle, después los rótulos de
+   columna y al final los datos—: da la sensación de que el bloque se despliega sin necesitar un
+   índice por fila, que obligaría a tocar los nueve lugares del render que arman un detalle.
+   `both` deja la fila en su estado final: sin eso vuelve a opacidad 0 al terminar. */
+@keyframes abrirDetalle{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+tr.dethead>td,tr.detcols>td,tr.det>td,tr.det-over>td{
+  animation:abrirDetalle var(--dur-3) var(--ease) both}
+tr.detcols>td{animation-delay:60ms}
+tr.det>td,tr.det-over>td{animation-delay:110ms}
+@media (prefers-reduced-motion: reduce){
+  tr.dethead>td,tr.detcols>td,tr.det>td,tr.det-over>td{animation:none}
+}
 tr.det-over td{background:#fdf0ef}
 /* .neutra apaga el tinte rojo de las filas de grupo y detalle. El rojo de esas clases significa
    hallazgo; Trabajos para Terceros no lo es, es informacion, y reusa la misma estructura de filas

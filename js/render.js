@@ -1,4 +1,15 @@
 // ================== RENDER ==================
+
+// ---- Caret de los desplegables ----
+// Unico lugar que arma el chevron de TODAS las filas desplegables del tablero: Servicios,
+// Combustible, Auditoria, Avance Detallado y Gastos Operativos. El simbolo NO viaja en el HTML —
+// el chevron lo dibuja y lo gira .ip-caret (auditoria.css), asi que cambiarlo se hace en la hoja
+// y en un solo lugar, nunca buscando caracteres sueltos por el render.
+// Con `abierta` null o undefined devuelve el span vacio: no dibuja nada y solo reserva los 11px,
+// para que una fila que no despliega quede alineada con las que si.
+function caretHtml(abierta){
+  return '<span class="ip-caret'+(abierta==null ? '' : (abierta?' abierta':' cerrada'))+'"></span>';
+}
 function renderAll(){
   // Header: fecha Y hora de la última actualización real del archivo .xlsx (D.excel_actualizado,
   // calculada UNA sola vez en loader.js — nunca se recalcula acá ni cambia al navegar entre
@@ -540,11 +551,10 @@ function renderGastosOperativos(){
       const maq = d.maquinas || [];
       const abrible = maq.some(m=>m.vinculada);
       const clave = ci+'-'+di;
-      // El caret va a la IZQUIERDA DEL TODO. No es el triangulo ▸ del resto del tablero sino un
-      // chevron fino dibujado en CSS (.opex-caret), que gira en lugar de cambiar de simbolo. El
-      // span se emite SIEMPRE, abra o no la fila: vacio reserva el mismo ancho y asi todos los
-      // rotulos de la tabla arrancan en la misma columna.
-      const caret = '<span class="opex-caret"></span>';
+      // El caret va a la izquierda del todo, el mismo .ip-caret de todo el tablero. En las filas
+      // que no abren nada se emite vacio: no dibuja chevron y solo reserva su ancho, asi los
+      // rotulos de la tabla arrancan todos en la misma columna.
+      const caret = caretHtml(abrible ? false : null);
       const html = `<tr class="opex-sub-fila${abrible?' abrible':''}" data-maq="${clave}">`+
         `<td>${caret}${escHtml(d.servicio)}</td><td>${escHtml(labelContratista(d.contratista))}</td>`+
         `<td class="tr mono">${d.ot}</td><td class="tr mono">$ ${fmtUSD(d.costo)}</td></tr>`;
@@ -560,7 +570,7 @@ function renderGastosOperativos(){
         <div class="opex-ot">${o.otConfirmadas} OT</div>
         <button type="button" class="opex-toggle" aria-expanded="false" aria-label="Ver detalle de ${o.nombre}">Ver detalle</button>
       </div>
-      <div class="opex-detail hidden"><table class="opex-detail-table"><thead><tr><th>Servicio</th><th>Contratista</th><th class="tr">OT</th><th class="tr">Importe</th></tr></thead><tbody>${detalleHtml}</tbody></table></div>
+      <div class="opex-detail"><div class="opex-detail-in"><table class="opex-detail-table"><thead><tr><th>Servicio</th><th>Contratista</th><th class="tr">OT</th><th class="tr">Importe</th></tr></thead><tbody>${detalleHtml}</tbody></table></div></div>
     </div>`;
   }).join('');
 }
@@ -838,7 +848,7 @@ function avFilaLabor(clave, nombre, nombres, etiquetaAporte, meta, ots, cadena, 
     : '';
   return `<div class="av-labor${abierta?' open':''}" data-labor="${encodeURIComponent(clave)}">`+
     `<div class="av-lab-head">`+
-      `<div class="av-lab-nom"><span class="ip-caret">${abierta?'▾':'▸'}</span>${escHtml(nombre)}${alias}</div>`+
+      `<div class="av-lab-nom">${caretHtml(abierta)}${escHtml(nombre)}${alias}</div>`+
       `<div class="av-lab-ap">${etiquetaAporte}</div>`+
       `<div class="av-lab-meta">${meta}</div>`+
       (cadena||'')+
@@ -1041,7 +1051,7 @@ function renderAuditoria(){
       : (e.horas>0 ? fmt2(e.horas)+' h'+nota : `<span class="ip-sin">—</span>${nota}`);
     // Un estado sin ninguna OT no se puede desplegar: no hay nada que mostrar.
     const abierta = auditPuentesHorasAbierto===e.estado && e.nOT>0;
-    const caret = e.nOT>0 ? `<span class="ip-caret">${abierta?'▾':'▸'}</span> ` : '<span class="ip-caret"></span> ';
+    const caret = caretHtml(e.nOT>0 ? abierta : null) + ' ';
     let html = `<tr class="${e.nOT>0?'pu-fila':''}${abierta?' open':''}" data-estado="${escAttr(e.estado)}">`+
       `<td>${caret}${chipEstadoPuentes(e.estado)}</td>`+
       `<td class="tr mono">${e.nOT||'<span class="pu-cero">0</span>'}</td><td class="tr mono">${horas}</td></tr>`;
@@ -1236,7 +1246,7 @@ function renderAuditoriaSiembra(){
     // responde al clic.
     const desplegable = f.n_ots > 0 || f.sinConfirmar.length > 0 || f.preparacion.length > 0;
     const abierta = desplegable && auditSiembraAbierta === f.cultivo+'|'+f.lote;
-    const caret = desplegable ? `<span class="ip-caret">${abierta?'▾':'▸'}</span> ` : '<span class="ip-caret"></span> ';
+    const caret = caretHtml(desplegable ? abierta : null) + ' ';
     // Marca de fila: la parcela que NO coincide se distingue del resto antes de leer ninguna
     // columna. El chip de Diagnostico solo se ve al llegar a la ultima columna, y con 106 de 107
     // parcelas en verde encontrar la que falla era cuestion de recorrer la tabla entera. La clase
@@ -1695,7 +1705,7 @@ function renderInsumosParcela(){
   document.getElementById('ip-parcelas').innerHTML = parcelas.length ? parcelas.map(p=>{
     const abierta = ipParcelaAbierta===p.parcela;
     let html = `<tr class="ip-parcela${abierta?' open':''}" data-parcela="${encodeURIComponent(p.parcela)}">`+
-      `<td class="lname"><span class="ip-caret">${abierta?'▾':'▸'}</span> ${p.lote} <span class="ip-nota">${p.parcela}</span></td>`+
+      `<td class="lname">${caretHtml(abierta)} ${p.lote} <span class="ip-nota">${p.parcela}</span></td>`+
       `<td>${p.cultivo}</td>`+
       `<td class="tr mono">${p.ha!=null?fmt2(p.ha):'<span class="ip-sin">—</span>'}</td>`+
       `<td class="tr mono">${p.nOT}</td><td class="tr mono">${p.nInsumos}</td>`+
@@ -2369,7 +2379,7 @@ function renderCombustible(){
     const clave=normHdr(r.quien);
     const abierta=combIngAbierto===clave;
     let html=`<tr class="cu-fila${abierta?' open':''}" data-prov="${encodeURIComponent(clave)}">`+
-      `<td><span class="ip-caret">${abierta?'▾':'▸'}</span> <b>${escHtml(r.quien)}</b></td>`+
+      `<td>${caretHtml(abierta)} <b>${escHtml(r.quien)}</b></td>`+
       `<td class="tr mono">${r.n}</td><td class="tr mono">${fmt2(r.litros)}</td>`+
       `<td class="tr"><div class="sopbar"><div style="width:${r.litros/mxIng*100}%"></div></div></td>`+
       `<td class="tr mono">${totIngresoMes?(r.litros/totIngresoMes*100).toFixed(1):0}%</td></tr>`;
@@ -2463,7 +2473,7 @@ function renderCombustible(){
     const esDev = p.tipo==='devuelto_por_ellos' || p.tipo==='devuelto_por_nosotros';
     const chip = `<span class="chip chip-${esDev?'devolucion':'prestamo'}">${esDev?'devolución':'préstamo'}</span>`;
     return `<tr class="cu-prestamo"><td class="cu-uso" title="${escAttr(p.obs)}">`+
-      `<span class="ip-caret"> </span> <b>${escHtml((PREST_LABEL[p.tipo]||'')+p.quien)}</b> ${chip}`+
+      `${caretHtml(null)} <b>${escHtml((PREST_LABEL[p.tipo]||'')+p.quien)}</b> ${chip}`+
       `<div class="cu-prest-obs">${ipFecha(p.fecha)} · ${escHtml(p.tipoComp)}`+
       (p.importe?` · $ ${fmtUSD(p.importe)}`:'')+`</div></td>`+
       `<td class="tr mono">1</td><td class="tr mono">${fmt2(p.litros)}</td>`+
@@ -2479,7 +2489,7 @@ function renderCombustible(){
     // Observaciones largas (hay una de 349 caracteres en el dato real): la celda trunca con
     // ellipsis por CSS y el texto completo queda en el title. Nunca se recorta el dato en sí.
     let html=`<tr class="cu-fila${abierta?' open':''}" data-uso="${encodeURIComponent(clave)}">`+
-      `<td class="cu-uso" title="${escAttr(r.uso)}"><span class="ip-caret">${abierta?'▾':'▸'}</span> `+
+      `<td class="cu-uso" title="${escAttr(r.uso)}">${caretHtml(abierta)} `+
       `<b>${escHtml(r.uso)}</b> ${chipVinc}</td>`+
       `<td class="tr mono">${r.n}</td><td class="tr mono">${fmt2(r.litros)}</td>`+
       `<td class="tr"><div class="sopbar"><div style="width:${r.litros/mx*100}%"></div></div></td>`+
@@ -2953,8 +2963,11 @@ function renderLaborDetalle(){
     // usuario. U_TRABAJO sigue en uso: lo lee celdaTrabajoEjecutado() para el rotulo de color de
     // esa otra columna.
     const contratistaTxt=labelContratista(l.contratista);
-    // La fila es desplegable: el caret ▸/▾ va en la celda de "OT Conf." (no hay columna extra de
-    // "Ver detalle") y el clic se atiende delegado sobre #gld, ver js/events.js.
+    // La fila es desplegable: el caret abre al principio de la celda del servicio (no hay columna
+    // extra de "Ver detalle") y el clic se atiende delegado sobre #gld, ver js/events.js. Hasta el
+    // 21/12/2026 iba en la celda de "OT Conf.", en el medio de la fila; se corrio al borde
+    // izquierdo a pedido del usuario, para que todos los desplegables del tablero abran desde el
+    // mismo lugar.
     const clave=claveFilaServicio(l);
     const abierta=servFilaAbierta===clave;
     // Dos columnas de plata y la diferencia entre ellas son los insumos: "Costo Servicio" es la
@@ -2962,7 +2975,7 @@ function renderLaborDetalle(){
     // juntas es lo que distingue un servicio caro de uno barato que aplico mucho producto.
     // El desglose propia/tercero sigue sin mostrarse (se quito a pedido del usuario el 24/09/2026):
     // l.prop y l.terc se acumulan igual porque forman estas dos cifras.
-    let html=`<tr class="sv-fila${abierta?' open':''}" data-fila="${encodeURIComponent(clave)}"><td><span class="lname">${l.labor}</span></td><td><span class="chip chip-etapa">${l.estadio}</span></td><td class="tr mono"><span class="ip-caret">${abierta?'▾':'▸'}</span> ${l.n}</td><td class="tr mono">${ejec}</td><td class="col-contratista" title="${contratistaTxt}">${contratistaTxt}</td><td class="tr mono col-serv">$ ${fmtUSD(l.prop+l.terc)}</td><td class="tr mono col-tot">$ ${fmtUSD(l.tot)}</td></tr>`;
+    let html=`<tr class="sv-fila${abierta?' open':''}" data-fila="${encodeURIComponent(clave)}"><td>${caretHtml(abierta)}<span class="lname">${l.labor}</span></td><td><span class="chip chip-etapa">${l.estadio}</span></td><td class="tr mono">${l.n}</td><td class="tr mono">${ejec}</td><td class="col-contratista" title="${contratistaTxt}">${contratistaTxt}</td><td class="tr mono col-serv">$ ${fmtUSD(l.prop+l.terc)}</td><td class="tr mono col-tot">$ ${fmtUSD(l.tot)}</td></tr>`;
     if(abierta) html+=svDetalleOTs(l, sinEjec);
     return html;
   }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px">Sin registros para el filtro seleccionado</td></tr>')
@@ -3097,14 +3110,15 @@ function renderGasoil(){
   // Los totales van en la fila de Total al pie de la tabla (filaTotalGasoil), no en un KPI arriba:
   // el KPI de "Litros Consumidos" se quito a pedido del usuario (30/09/2026). El de "Total Gasoil"
   // ya se habia quitado el 22/09 porque lo repite el KPI de Costo Combustible de la pestania.
-  // El caret ▸/▾ va en la celda de OT, igual que en el Detalle por Servicio, y el clic se atiende
-  // delegado sobre #gasbody (js/events.js).
+  // El caret abre en la primera celda, igual que en el Detalle por Servicio, y el clic se atiende
+  // delegado sobre #gasbody (js/events.js). Esa celda es la de Servicio, que en esta tabla va
+  // vacia (ver abajo): el chevron es lo unico que lleva.
   document.getElementById('gasbody').innerHTML=rows.length?rows.map(r=>{
     const abierta=gasFilaAbierta===r.area;
     // Servicio y Contratista van vacias: las OT de gasoil no traen linea de categoria Servicio y
     // el campo contratista esta en blanco en el Excel. Se deja el hueco en vez de rellenarlo con
     // "GASOIL" o "Sin contratista", que serian datos puestos por el dashboard, no por la OT.
-    let html=`<tr class="sv-fila${abierta?' open':''}" data-area="${encodeURIComponent(r.area)}"><td></td><td><span class="chip chip-etapa">${escHtml(r.area)}</span></td><td class="tr mono"><span class="ip-caret">${abierta?'▾':'▸'}</span> ${r.n}</td><td class="tr mono">${fmt1(r.litros)} L</td><td class="col-contratista"></td><td class="tr mono col-tot">$ ${fmtUSD(r.total)}</td></tr>`;
+    let html=`<tr class="sv-fila${abierta?' open':''}" data-area="${encodeURIComponent(r.area)}"><td>${caretHtml(abierta)}</td><td><span class="chip chip-etapa">${escHtml(r.area)}</span></td><td class="tr mono">${r.n}</td><td class="tr mono">${fmt1(r.litros)} L</td><td class="col-contratista"></td><td class="tr mono col-tot">$ ${fmtUSD(r.total)}</td></tr>`;
     if(abierta) html+=svDetalleGasoil(r.area, r.ots||[]);
     return html;
   }).join('')+filaTotalGasoil(rows):'<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">Sin consumo de gasoil en el período</td></tr>';

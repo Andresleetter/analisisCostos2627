@@ -109,6 +109,16 @@
    (.ip-caret) que el detalle de parcelas de la Auditoría y el Consumo de Combustible, para que el
    gesto se lea igual en los tres módulos. */
 tr.sv-fila{cursor:pointer}
+/* El caret abre en la primera celda, pero NO le roba ancho al nombre del servicio: sale del flujo
+   y se apoya en el sangrado que la celda ya tenía. Esta tabla no tiene milímetros de sobra —el
+   servicio mas largo es "Construccion de Puentes retro excavadora x Hs"— y con el chevron en el
+   flujo veinte filas pasaban a un renglon mas. Asi la columna mide exactamente lo mismo que
+   cuando el caret vivia en "OT Conf.". */
+tr.sv-fila>td:first-child{position:relative}
+/* Centrado vertical y no pegado al primer renglon: el nombre del servicio puede ocupar dos o tres
+   lineas y el chevron abre la fila ENTERA, asi que le corresponde el medio de la fila. */
+tr.sv-fila>td:first-child>.ip-caret{position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:8px}
 tr.sv-fila:hover td{background:#f2f6ef}
 tr.sv-fila.open td{background:#eef4ea}
 tr.sv-det>td{background:#f7faf5;padding:10px 12px}

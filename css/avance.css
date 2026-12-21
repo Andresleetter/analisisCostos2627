@@ -38,7 +38,10 @@
    renglón y con las flechas a la vista: es una cadena, no tres cifras sueltas. */
 .av-lab-cadena{grid-column:1/-1;font-size:10.5px;color:var(--muted);margin-top:2px}
 .av-lab-cadena b{color:var(--teal);font-weight:700}
-.av-lab-det{padding:2px 0 10px}
+/* Entra con el mismo gesto que las filas de detalle del resto del tablero (ver abrirDetalle en
+   tables.css), para que abrir una labor se sienta igual que abrir cualquier otro desplegable. */
+.av-lab-det{padding:2px 0 10px;animation:abrirDetalle var(--dur-3) var(--ease) both}
+@media (prefers-reduced-motion: reduce){ .av-lab-det{animation:none} }
 .av-lab-det table{font-size:10.5px}
 
 /* Total de aportes: la comprobación a la vista de que el desglose explica el % del estadio. */

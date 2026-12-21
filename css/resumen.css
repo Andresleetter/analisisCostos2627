@@ -78,7 +78,22 @@
 
 /* ---- Gastos Operativos: detalle expandible por categoría (Servicio + Contratista + OT +
    Importe) — oculto por defecto (.hidden), sin tabla propia arriba que lo duplique. ---- */
-.opex-detail{padding:4px 0 12px;border-top:1px dashed var(--line);margin-top:2px}
+/* El detalle de la categoría no aparece de golpe: crece. Son hasta 46 filas y el salto se veía.
+   grid-template-rows 0fr→1fr es la única forma de transicionar hacia un alto automático que
+   funcione en todos los motores (height:auto no se puede animar), y por eso hace falta el
+   .opex-detail-in: es el hijo que recorta lo que todavía no entra. El detalle NUNCA va a
+   display:none —ahí no hay transición posible—; el estado lo lleva .opex-row.abierto.
+   El padding, el margen y la línea punteada viven en el estado abierto: cerrados dejarían 17px
+   y una raya debajo de cada categoría, encima de la que .opex-row ya trae (shell.css).
+   Las filas de máquina que cuelgan de acá son .dethead/.detcols/.det y traen su propia entrada
+   (abrirDetalle, tables.css), escalonada detrás de esta. */
+.opex-detail{display:grid;grid-template-rows:0fr;
+  transition:grid-template-rows var(--dur-3) var(--ease),opacity var(--dur-3) var(--ease);
+  opacity:0}
+.opex-detail-in{overflow:hidden;min-height:0}
+.opex-row.abierto .opex-detail{grid-template-rows:1fr;opacity:1;
+  padding:4px 0 12px;border-top:1px dashed var(--line);margin-top:2px}
+@media (prefers-reduced-motion: reduce){ .opex-detail{transition:none} }
 .opex-detail-table{width:100%;background:#fbfcfa}
 .opex-detail-table th{font-size:9.5px;padding:6px 8px}
 .opex-detail-table td{font-size:11.5px;padding:6px 8px;border-bottom:1px solid #eef2ec}
@@ -87,21 +102,7 @@
    gesto se lea igual en todo el tablero. Las filas que no abren nada no cambian de aspecto ni
    reaccionan al puntero: no hay que invitar a un clic que no hace nada. */
 tr.opex-sub-fila.abrible{cursor:pointer}
-/* Chevron fino dibujado con dos bordes en vez del triángulo ▸ de .ip-caret: en una tabla de
-   renglones chicos el triángulo pesa mucho y el ojo lo lee antes que el rótulo. Girar un trazo
-   de 1,2px dice lo mismo sin gritar. El span se emite en TODAS las filas y reserva su ancho; el
-   trazo solo existe en las que abren algo, para no insinuar un clic que no hace nada. */
-.opex-caret{display:inline-block;width:11px;height:11px;margin-right:3px;vertical-align:-1px;
-  position:relative}
-tr.opex-sub-fila.abrible .opex-caret::before{content:"";position:absolute;left:1px;top:3px;
-  width:5px;height:5px;border-right:1.2px solid var(--muted);border-bottom:1.2px solid var(--muted);
-  transform:rotate(-45deg);transform-origin:60% 60%;
-  transition:transform var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
-tr.opex-sub-fila.abrible:hover .opex-caret::before{border-color:var(--ink)}
-tr.opex-sub-fila.open .opex-caret::before{transform:rotate(45deg);border-color:var(--acento)}
-@media (prefers-reduced-motion: reduce){
-  tr.opex-sub-fila.abrible .opex-caret::before{transition:none}
-}
+/* El chevron es el .ip-caret de todo el tablero (auditoria.css); acá no hace falta nada propio. */
 tr.opex-sub-fila.abrible:hover td{background:#f2f6ef}
 tr.opex-sub-fila.open td{background:#eef4ea}
 /* El sangrado de td.dl (shell.css) lo pisa la regla de arriba, que es igual de específica y va

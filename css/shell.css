@@ -476,9 +476,9 @@ tr.al-y td,tr.al-o td,tr.al-r td{background:transparent}
 .sop-kpi .l{font-size:var(--fs-xs);font-weight:700;letter-spacing:.02em;text-transform:none;color:var(--muted)}
 .sop-kpi .v{font-size:var(--fs-xl);font-weight:800;letter-spacing:var(--ls-tighter);color:var(--ink)}
 
-/* Caret de los desplegables: toma el acento al abrir, como el chevron del portal. */
-.ip-caret{color:var(--muted);transition:color var(--dur-2) var(--ease)}
-tr.open .ip-caret{color:var(--acento)}
+/* El caret de los desplegables (.ip-caret) ya no es un carácter de color sino un chevron de
+   bordes, así que su gris, su acento al abrir y su transición viven con el componente, en
+   auditoria.css. Acá no queda nada que pintar. */
 
 /* Sub-navegación de los módulos: el mismo grupo de píldoras que la barra de módulos, un escalón
    más chico y sobre el fondo de la página en vez de sobre una tarjeta — así se lee como lo que es,

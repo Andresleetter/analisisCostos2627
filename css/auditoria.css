@@ -30,7 +30,25 @@
 tr.ip-parcela{cursor:pointer}
 tr.ip-parcela:hover td{background:#f2f6ef}
 tr.ip-parcela.open td{background:#eef4ea}
-.ip-caret{display:inline-block;width:11px;color:var(--teal);font-weight:800}
+/* Caret de TODOS los desplegables del tablero (Servicios, Combustible, Auditoría, Avance,
+   Gastos Operativos). Es un chevron fino dibujado con dos bordes, no un carácter: gira 90° al
+   abrir en vez de cambiar de símbolo. Reemplazó al triángulo ▸/▾ el 21/12/2026 a pedido del
+   usuario — en renglones de 11,5px el triángulo lleno pesaba más que el rótulo y el ojo lo leía
+   antes que el dato.
+   El span se emite SIEMPRE, abra o no la fila. Sin .cerrada ni .abierta no dibuja nada y solo
+   reserva los 11px, para que una fila que no despliega quede alineada con las que sí. */
+.ip-caret{display:inline-block;width:11px;height:11px;position:relative;vertical-align:-1px}
+.ip-caret.cerrada::before,.ip-caret.abierta::before{content:"";position:absolute;left:1px;top:3px;
+  width:5px;height:5px;
+  border-right:1.2px solid var(--muted);border-bottom:1.2px solid var(--muted);
+  transform:rotate(-45deg);transform-origin:60% 60%;
+  transition:transform var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+/* Abierto toma el acento, igual que antes hacía el color del triángulo. */
+.ip-caret.abierta::before{transform:rotate(45deg);border-color:var(--acento)}
+tr:hover .ip-caret.cerrada::before{border-color:var(--ink)}
+@media (prefers-reduced-motion: reduce){
+  .ip-caret.cerrada::before,.ip-caret.abierta::before{transition:none}
+}
 .ip-nota{color:var(--muted);font-size:11px}
 /* Sin hectáreas reales: un guion gris, nunca 0,00 — un cero se leería como "se midió y dio cero". */
 .ip-sin{color:var(--muted)}
