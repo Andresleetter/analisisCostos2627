@@ -483,9 +483,9 @@ function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabore
     // aportan (una labor con una parte por hectareas y otra por horas cae en las dos listas, cada
     // OT en la que le corresponde y sin duplicarse). Aporte 0 por definicion, nunca se suman.
     // Solo se arma para los estadios que estan en `etapas`, que son los mismos que muestra el
-    // Resumen Ejecutivo. Un estadio cuya UNICA actividad confirmada no acreditara nada (por ejemplo
-    // solo tratamiento de semillas) no aparece en ninguna de las dos vistas; hoy no ocurre — las 47
-    // OT de tratamiento de semillas son de ARROZ, que ademas tiene siembra real.
+    // Resumen Ejecutivo. Un estadio cuya UNICA actividad confirmada no acredite superficie no
+    // aparece en ninguna de las dos vistas (ver el filtro al final de `etapas`), asi que esta lista
+    // acompaña siempre a labores que si aportan.
     function sinAporteEstadio(k){
       const porLabor={};
       sinAporte.filter(x=>estadioAvance(x.o)===k).forEach(x=>{
@@ -541,7 +541,19 @@ function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabore
           lotes_sembrados:lotesSembrados, n_lotes_etapa:e.lotes.size} : null,
         otConfirmadas: subEtapa.filter(o=>o.estado==='Confirmado').length, otTotales: subEtapa.length,
         labores: desglosarEstadio(k, e.lotes, ha_e, av_e), labores_sin_aporte: sinAporteEstadio(k)};
-    });
+    })
+    // Un estadio donde NINGUNA labor confirmada acredita superficie no es un estadio empezado: es
+    // trabajo cargado ahi que no lo prueba. Se cae de la lista en vez de figurar con 0 ha, que se
+    // leia como "se hizo y dio cero". Hoy son tres casos, todos de campañas cerradas y ninguno de
+    // la vigente:
+    //   25/26 MAIZ Cosecha      6 OT, todas 'Pasada retro excavadora x Hs' (por horas)
+    //   Zafriña25 SORGO Cosecha 2 OT, 'Pasada para cosechadora x Hs'
+    //   24/25 ARROZ Prep.       4 OT por horas o sin linea de labor identificable
+    // Ninguna OT se pierde: sus costos siguen en el cultivo, en Servicios y en Insumos igual que
+    // antes — lo unico que deja de existir es la fila del estadio. Y el maiz de 25/26 no se
+    // cosecho con una retro: en las cuatro campañas del archivo los unicos servicios de cosecha
+    // que existen son 'Cosecha arroz' y 'Cosecha soja'.
+    .filter(e=>e.labores.length>0);
     const etapa_actual = etapas.length? etapas[etapas.length-1].nombre : null;
     // ha_ejec/avance a nivel cultivo = los del estadio actual (el mas avanzado de la secuencia
     // agronomica con actividad confirmada) — es lo mismo que ya se muestra en la tarjeta del
