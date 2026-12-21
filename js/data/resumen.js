@@ -350,12 +350,20 @@ function construirPaqueteResumen(campania, OTS, RTK, RTK_TOT, SERV){
   const CONF = OTS.filter(o=>o.estado==='Confirmado');
   const total_ot = OTS.length, ot_conf = CONF.length;
   const costo_total = CONF.reduce((s,o)=>s+o.imp,0);
-  // Padron fisico comun: consultaCultivos trae un solo juego de lotes (verificado contra el dato,
-  // sus 277 filas son todas 26/27) y se reutiliza tal cual para todas las campanias. No se duplica
-  // superficie: es el MISMO objeto RTK/RTK_TOT que ya construyo buildData(), no una copia por
-  // campania. Una campania sin OT sobre un lote simplemente da 0 ha ejecutadas ahi.
-  const {cultivos} = construirCultivos(OTS, RTK, RTK_TOT);
-  const {exceso,sinrtk,exc_kpi} = construirControlHectareas(OTS, RTK);
+  // consultaCultivos trae un solo plan, el de la campania vigente. Una campania CERRADA no se mide
+  // contra ese plan ajeno: los lotes rotan y el avance salia en 0 para el cultivo que cambio de
+  // parcela (ver sinPlan en construirCultivos). Entra sin plan — hectareas trabajadas y lotes, sin
+  // porcentaje.
+  const sinPlan = campania!==CAMPANIA_ACTUAL;
+  const {cultivos} = construirCultivos(OTS, RTK, RTK_TOT, [], null, sinPlan);
+  // Control de Hectareas es, entero, una comparacion contra el plan: para una campania cerrada no
+  // hay con que comparar. Se arma vacio llamando a la MISMA funcion con las dos entradas vacias,
+  // para no inventar a mano la forma del objeto. Asi las dos reglas de Posibles Problemas que lo
+  // leen se quedan calladas en vez de reportar, en 25/26, 1.825 OT "fuera del plan de cultivo" y
+  // 726 ha de exceso contra un plan que no es el suyo. Las otras dos reglas del plan
+  // (crop_underperformance e inactive_planned_crops) ya se apagan solas: miran c.tiene_rtk, que
+  // con ha_plan en 0 es false.
+  const {exceso,sinrtk,exc_kpi} = construirControlHectareas(sinPlan?[]:OTS, sinPlan?{}:RTK);
   const {otsAtrasadas,totalAtrasadas,TOLERANCIA_ATRASO_DIAS} = construirAlertas(OTS);
   const {operativas,oper_costo,oper_part} = construirOperativas(OTS, costo_total);
   const resumen = construirResumen({OTS,CONF,cultivos,operativas,gastos:SERV?SERV.gastos:[],

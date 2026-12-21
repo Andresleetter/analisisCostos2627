@@ -172,8 +172,23 @@ function construirRecetaLabores(json){
 // sembrar) — se exponen en D pero ningun render las lee.
 // `recetaLabores` es el JSON de receta ya descargado, o null: sin el, el avance sale exactamente
 // como salia antes de que existiera la receta.
-function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabores=null){
+function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabores=null, sinPlan=false){
   const RECETA = construirRecetaLabores(recetaLabores);
+  // ---- Campañas CERRADAS: sin plan propio, sin porcentajes ----
+  // consultaCultivos trae un solo plan, el de la campaña vigente (sus 278 filas son todas 26/27).
+  // Medir una campaña cerrada contra ese plan da numeros falsos, porque los lotes ROTAN: en 25/26
+  // la soja estuvo en 37 lotes de los que hoy queda 1 en el plan de soja, y el sorgo en 14 de los
+  // que no queda ninguno — los lotes donde hubo sorgo en 25/26 son los de soja en 26/27. Como el
+  // avance capa cada labor contra el plan de SU lote, min(ejecutadas, 0) daba 0 y las tarjetas de
+  // SOJA y SORGO de 25/26 salian enteras en 0%. El arroz no lo mostraba porque vuelve sobre las
+  // mismas parcelas: 100 de sus 120 lotes siguen en el plan.
+  //
+  // Con sinPlan=true (toda campaña que no sea la vigente, ver construirPaqueteResumen) no se
+  // inventa un plan ni se compara contra el ajeno: ha_plan queda en 0, el avance sale null — la
+  // pantalla muestra la cantidad de lotes en lugar de un porcentaje — y la superficie se suma SIN
+  // capar, asi que son las hectareas que reportan las propias OT de esa campaña.
+  const valorLabor = d => (sinPlan || d.planCompartidoZafrina)
+    ? d.ejecutadasReales : Math.min(d.ejecutadasReales, d.planificadas);
   // Divisor minimo de un (cultivo, estadio). 0 = sin receta: no impone nada.
   function recetaDe(cultivo, estadio){
     // Estadios donde la receta y el avance no cuentan lo mismo — hoy solo Siembra, ver
@@ -233,7 +248,7 @@ function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabore
   }
   const cultivos=CULTIVOS.map(c=>{
     const sub=OTS.filter(o=>o.act.toUpperCase()===c);
-    const ha_plan=RTK_TOT[c]||0;
+    const ha_plan=sinPlan ? 0 : (RTK_TOT[c]||0);
     // Antes se descartaba todo cultivo sin ninguna OT (sub.length===0), lo que ocultaba por
     // completo un cultivo planificado (RTK>0) que todavía no tiene ninguna OT cargada — caso real
     // que el Resumen Ejecutivo necesita poder detectar ("cultivo planificado sin ejecución", ver
@@ -287,7 +302,7 @@ function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabore
       // quedaban como dos labores y se promediaban — que es lo correcto para Disco 1 + Disco 2
       // (dos pasadas sobre la misma superficie) pero no para dos PEDAZOS del mismo lote.
       const laborKey=claveLaborAvance(o.serv);
-      const planificadas=(RTK[c]&&RTK[c][lote])||0;
+      const planificadas=sinPlan ? 0 : ((RTK[c]&&RTK[c][lote])||0);
       if(!porLoteEstadioLabor[lote]) porLoteEstadioLabor[lote]={};
       if(!porLoteEstadioLabor[lote][estadio]) porLoteEstadioLabor[lote][estadio]={};
       const est=porLoteEstadioLabor[lote][estadio];
@@ -346,7 +361,7 @@ function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabore
     const memoSembrado={};
     function loteSembrado(lote){
       if(memoSembrado[lote]!==undefined) return memoSembrado[lote];
-      const plan=(RTK[c]&&RTK[c][lote])||0;
+      const plan=sinPlan ? 0 : ((RTK[c]&&RTK[c][lote])||0);
       const labores=(porLoteEstadioLabor[lote]&&porLoteEstadioLabor[lote]['siembra'])||null;
       let sembrado=false;
       if(plan>0 && labores){
@@ -366,7 +381,7 @@ function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabore
     function equivalenteLoteEstadio(lote, estadio){
       const labores=(porLoteEstadioLabor[lote]&&porLoteEstadioLabor[lote][estadio])||null;
       if(!labores) return 0;
-      const valores=Object.values(labores).map(l=>l.planCompartidoZafrina ? l.ejecutadasReales : Math.min(l.ejecutadasReales,l.planificadas));
+      const valores=Object.values(labores).map(valorLabor);
       return valores.reduce((a,b)=>a+b,0)/divisorLoteEstadio(labores, estadio, lote);
     }
 
@@ -391,7 +406,7 @@ function construirCultivos(OTS, RTK, RTK_TOT, rawTodasCampanias=[], recetaLabore
         const claves=Object.keys(labores), n=divisorLoteEstadio(labores, k, l);
         claves.forEach(lk=>{
           const d=labores[lk];
-          const valor=d.planCompartidoZafrina ? d.ejecutadasReales : Math.min(d.ejecutadasReales,d.planificadas);
+          const valor=valorLabor(d);
           if(!porLabor[lk]) porLabor[lk]={clave:lk,nombres:new Set(),peso:0,ha_ejec:0,ha_computada:0,
             lotes:new Set(),divisores:new Set(),repetidas:[],ots:[]};
           const a=porLabor[lk];
