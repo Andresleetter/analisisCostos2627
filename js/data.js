@@ -30,7 +30,6 @@ function buildData(raw, proyecciones, insumos, presupuestoInfra, recetas, receta
     construirCultivos(OTS, RTK, RTK_TOT, [], recetaLabores);
   const {exceso,sinrtk,cancelados,repetidas,ot_cambiadas,exc_kpi} = construirControlHectareas(OTS, RTK, excesoBaseline);
   const {otsVisibles,otsAtrasadas,totalAtrasadas,TOLERANCIA_ATRASO_DIAS} = construirAlertas(OTS);
-  const {operativas,oper_costo,oper_part} = construirOperativas(OTS, costo_total);
   const {auditoria_items,auditoria_metros,auditoria_puentes,auditoria_puentes_horas,auditoria_gastos} =
     construirAuditoriaInfraestructura(rows, presupuestoInfra);
   const insumos_parcela = construirAuditoriaInsumosParcela(rawTodasCampanias);
@@ -60,14 +59,22 @@ function buildData(raw, proyecciones, insumos, presupuestoInfra, recetas, receta
   const {combustible,combustible_ingresos,combustible_meses,combustible_terceros,
     combustible_litros_total,combustible_n_total,
     combustible_ingresos_litros_total,combustible_ingresos_n_total,combustible_uso,combustible_maquinas,
+    combustible_por_ot,
     combustible_transferencias,combustible_transferencias_neto,combustible_transferencias_n,
     combustible_prestamos,combustible_prestamos_saldo,combustible_prestamos_mov,
     combustible_prestamos_neto,
     combustible_existencia_inicial,stock_inicial_combustible} =
     construirCombustible(combustibleRaw, existenciaInicial, indice_ot_referencia);
+
   const {insumos_ingreso,insumos_consumo,insumos_meses,insumos_tipos,insumos_por_tipo,
     insumos_stock_flujo,insumos_ingreso_mensual,insumos_consumo_mensual} =
     construirInsumos(otrosInsumos);
+
+  // ---- Gastos Operativos ----
+  // Va DESPUES de combustible a proposito, aunque solo dependa de OTS: el desglose por maquina
+  // de su fila de combustible necesita combustible_por_ot, que recien existe aca. Nada entre
+  // medio lee `operativas` — el Resumen Ejecutivo, que es su unico consumidor, se arma mas abajo.
+  const {operativas,oper_costo,oper_part} = construirOperativas(OTS, costo_total, combustible_por_ot);
 
   // ---- Resumen Ejecutivo ----
   // Va ultimo a proposito: reutiliza colecciones ya construidas por los demas dominios y no vuelve
@@ -87,7 +94,8 @@ function buildData(raw, proyecciones, insumos, presupuestoInfra, recetas, receta
   const resumen_campanias = construirResumenPorCampania(rawTodasCampanias, campanias_ot, RTK, RTK_TOT,
     servicios_campanias,
     {campania:CAMPANIA_ACTUAL, total_ot, ot_conf, costo_total,
-     cultivos, operativas, oper_costo, oper_part, resumen});
+     cultivos, operativas, oper_costo, oper_part, resumen},
+    combustible_por_ot);
 
   return {total_ot,ot_conf,ot_ejec:totalEnEjecucion,ot_pend:totalPendientes,costo_total,cultivos,operativas,oper_costo,oper_part,
     // `repetidas`: la MISMA labor cargada mas de una vez sobre un lote, donde la SUMA de esas
@@ -105,7 +113,7 @@ function buildData(raw, proyecciones, insumos, presupuestoInfra, recetas, receta
     costo_total_consolidado,costo_por_campania,
     combustible,combustible_litros_total,combustible_n_total,combustible_meses,combustible_terceros,
     combustible_ingresos,combustible_ingresos_litros_total,combustible_ingresos_n_total,
-    combustible_uso,combustible_maquinas,
+    combustible_uso,combustible_maquinas,combustible_por_ot,
     combustible_transferencias,combustible_transferencias_neto,combustible_transferencias_n,
     combustible_prestamos,combustible_prestamos_saldo,combustible_prestamos_mov,
     combustible_prestamos_neto,

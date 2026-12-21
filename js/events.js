@@ -390,6 +390,19 @@ document.addEventListener('DOMContentLoaded', function(){
   // Delegado sobre #opex-rows (fijo en el HTML) porque las filas se regeneran en cada carga — un
   // único listener sigue funcionando sin volver a atarse por fila.
   document.getElementById('opex-rows').addEventListener('click', function(e){
+    // Tercer nivel: el caret de una fila del detalle abre el reparto por maquina de ESA fila (ver
+    // opexDetalleMaquinas, render.js). Se resuelve moviendo clases en el DOM y no volviendo a
+    // renderizar: asi abrir una maquina no cierra el detalle de la categoria que la contiene, ni
+    // pierde lo que haya abierto en las demas.
+    const fila = e.target.closest('tr.opex-sub-fila.abrible');
+    if(fila){
+      // El chevron no cambia de simbolo: gira por CSS con la clase .open de la fila.
+      const abierta = fila.classList.toggle('open');
+      const clave = fila.getAttribute('data-maq');
+      fila.closest('table').querySelectorAll('tr[data-maq-de="'+clave+'"]')
+        .forEach(tr=>tr.classList.toggle('hidden', !abierta));
+      return;
+    }
     const btn = e.target.closest('.opex-toggle');
     if(!btn) return;
     const detail = btn.closest('.opex-row').querySelector('.opex-detail');

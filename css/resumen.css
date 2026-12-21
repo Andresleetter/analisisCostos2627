@@ -82,6 +82,31 @@
 .opex-detail-table{width:100%;background:#fbfcfa}
 .opex-detail-table th{font-size:9.5px;padding:6px 8px}
 .opex-detail-table td{font-size:11.5px;padding:6px 8px;border-bottom:1px solid #eef2ec}
+/* Fila del detalle que abre su reparto por máquina (solo las de combustible). Mismo caret
+   (.ip-caret) y mismos tonos que tr.cu-fila en Combustible y tr.sv-fila en Servicios, para que el
+   gesto se lea igual en todo el tablero. Las filas que no abren nada no cambian de aspecto ni
+   reaccionan al puntero: no hay que invitar a un clic que no hace nada. */
+tr.opex-sub-fila.abrible{cursor:pointer}
+/* Chevron fino dibujado con dos bordes en vez del triángulo ▸ de .ip-caret: en una tabla de
+   renglones chicos el triángulo pesa mucho y el ojo lo lee antes que el rótulo. Girar un trazo
+   de 1,2px dice lo mismo sin gritar. El span se emite en TODAS las filas y reserva su ancho; el
+   trazo solo existe en las que abren algo, para no insinuar un clic que no hace nada. */
+.opex-caret{display:inline-block;width:11px;height:11px;margin-right:3px;vertical-align:-1px;
+  position:relative}
+tr.opex-sub-fila.abrible .opex-caret::before{content:"";position:absolute;left:1px;top:3px;
+  width:5px;height:5px;border-right:1.2px solid var(--muted);border-bottom:1.2px solid var(--muted);
+  transform:rotate(-45deg);transform-origin:60% 60%;
+  transition:transform var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+tr.opex-sub-fila.abrible:hover .opex-caret::before{border-color:var(--ink)}
+tr.opex-sub-fila.open .opex-caret::before{transform:rotate(45deg);border-color:var(--acento)}
+@media (prefers-reduced-motion: reduce){
+  tr.opex-sub-fila.abrible .opex-caret::before{transition:none}
+}
+tr.opex-sub-fila.abrible:hover td{background:#f2f6ef}
+tr.opex-sub-fila.open td{background:#eef4ea}
+/* El sangrado de td.dl (shell.css) lo pisa la regla de arriba, que es igual de específica y va
+   después en la hoja: se repone acá para que la máquina quede claramente colgada de su fila. */
+.opex-detail-table tr.det td.dl{padding-left:22px}
 
 @media (prefers-reduced-motion: reduce){
   .estbar-seg,.colchart-bar,.opex-bar-fill{transition:none}

@@ -531,9 +531,25 @@ function renderGastosOperativos(){
   // otra campaña, junto a un porcentaje que sí era de la campaña elegida.
   totalCont.innerHTML=`<div class="ot-lab">Total Gastos Operativos</div><div class="ot-val">$ ${fmtUSD(total)}</div><div class="ot-foot">$ ${fmtUSD(P.costo_total)} de costo total ejecutado en la campaña</div>`;
   const max=Math.max(1,...list.map(o=>o.costo));
-  rowsCont.innerHTML=list.map(o=>{
-    const detalleHtml = o.detalle.length ? o.detalle.map(d=>
-      `<tr><td>${d.servicio}</td><td>${labelContratista(d.contratista)}</td><td class="tr mono">${d.ot}</td><td class="tr mono">$ ${fmtUSD(d.costo)}</td></tr>`).join('')
+  rowsCont.innerHTML=list.map((o,ci)=>{
+    const detalleHtml = o.detalle.length ? o.detalle.map((d,di)=>{
+      // Las filas de combustible traen un tercer nivel: que maquina cargo ese gasoil (ver
+      // opexDetalleMaquinas). Solo se abre si al menos una OT encontro su movimiento — con una
+      // campania vieja, que consultaInsumos no cubre, no hay nada que mostrar y la fila queda
+      // quieta en vez de desplegar un unico renglon que no dice nada.
+      const maq = d.maquinas || [];
+      const abrible = maq.some(m=>m.vinculada);
+      const clave = ci+'-'+di;
+      // El caret va a la IZQUIERDA DEL TODO. No es el triangulo ▸ del resto del tablero sino un
+      // chevron fino dibujado en CSS (.opex-caret), que gira en lugar de cambiar de simbolo. El
+      // span se emite SIEMPRE, abra o no la fila: vacio reserva el mismo ancho y asi todos los
+      // rotulos de la tabla arrancan en la misma columna.
+      const caret = '<span class="opex-caret"></span>';
+      const html = `<tr class="opex-sub-fila${abrible?' abrible':''}" data-maq="${clave}">`+
+        `<td>${caret}${escHtml(d.servicio)}</td><td>${escHtml(labelContratista(d.contratista))}</td>`+
+        `<td class="tr mono">${d.ot}</td><td class="tr mono">$ ${fmtUSD(d.costo)}</td></tr>`;
+      return abrible ? html+opexDetalleMaquinas(maq, d, clave) : html;
+    }).join('')
       : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:10px">Sin detalle disponible</td></tr>';
     return `<div class="opex-row">
       <div class="opex-row-main">
@@ -547,6 +563,34 @@ function renderGastosOperativos(){
       <div class="opex-detail hidden"><table class="opex-detail-table"><thead><tr><th>Servicio</th><th>Contratista</th><th class="tr">OT</th><th class="tr">Importe</th></tr></thead><tbody>${detalleHtml}</tbody></table></div>
     </div>`;
   }).join('');
+}
+
+// Tercer nivel de Gastos Operativos: el reparto por maquina de una fila de combustible. Contesta
+// la pregunta que el rotulo generico "Gasto de combustible operativo" deja abierta —por que esa
+// fila es tan grande—, nombrando la maquina que cargo el gasoil y para que lo uso.
+// No calcula nada: `maquinas` ya viene armado y ordenado por construirOperativas (resumen.js).
+// Usa las filas .dethead/.detcols/.det que ya existen en tables.css, las mismas de los
+// desplegables de Combustible, Servicios y Auditoria, para que el detalle se lea igual en todos.
+// Arranca oculto (.hidden) y lo abre el caret de su fila (ver events.js).
+function opexDetalleMaquinas(maq, d, clave){
+  const litros = maq.reduce((s,m)=>s+m.litros,0);
+  const nVinc = maq.filter(m=>m.vinculada).reduce((s,m)=>s+m.ot,0);
+  // Cabecera honesta: consultaInsumos no llega hasta el fondo del historico, asi que cuando no
+  // cubre todas las OT de la fila se dice cuantas cubre en vez de presentar el reparto como si
+  // estuviera completo.
+  const cobertura = nVinc<d.ot ? ' · '+nVinc+' de '+d.ot+' OT con movimiento vinculado' : '';
+  const de = ` data-maq-de="${clave}"`;
+  const guion = '<span class="ip-sin">—</span>';
+  return `<tr class="dethead opex-maq hidden"${de}><td colspan="4">GASOIL por máquina · `+
+      `${fmt2(litros)} L · ${d.ot} OT${cobertura}</td></tr>`+
+    `<tr class="detcols opex-maq hidden"${de}><td>Máquina</td><td>Destino principal</td>`+
+      `<td class="tr">OT</td><td class="tr">Importe</td></tr>`+
+    maq.map(m=>`<tr class="det opex-maq hidden"${de}>`+
+      `<td class="dl">${escHtml(m.maquina)} <span class="ip-nota">`+
+        `${m.vinculada?fmt2(m.litros)+' L':''}</span></td>`+
+      `<td>${escHtml(m.destino)||guion}</td>`+
+      `<td class="tr mono">${m.ot}</td>`+
+      `<td class="tr mono">$ ${fmtUSD(m.costo)}</td></tr>`).join('');
 }
 
 // ---- Detalle de Etapas por Cultivo: primer bloque analítico tras los KPIs (Preparación de

@@ -296,6 +296,30 @@ function construirCombustible(combustibleRaw, existenciaInicial, indiceOTReferen
       .sort((a,b)=>b.litros-a.litros);
   }
   const combustible_uso = agruparPorUso(combRows.filter(esConsumo));
+
+  // ---- Que maquina cargo el gasoil de cada OT ----
+  // Indice referencia de OT -> {maquina, litros}, armado sobre los MISMOS movimientos de consumo
+  // que acaba de agrupar combustible_uso. Existe para que otro dominio pueda nombrar la maquina de
+  // una OT sin volver a leer consultaInsumos ni repetir el cruce; no recalcula nada ni corrige
+  // ningun litro. Hoy lo consume solo el desglose de "Gasto de combustible operativo" del Resumen
+  // Ejecutivo (construirOperativas, resumen.js).
+  // La clave es la REFERENCIA completa de la OT ("2026 - OT - 2687"), unica en todo el dato, y
+  // nunca el numero de OT, que se repite entre campanias.
+  // OJO: consultaInsumos no se recorta por campania, pero tampoco llega hasta el fondo del
+  // historico. Medido contra el dato de hoy, cubre las 769 OT sin servicio de 26/27, 362 de las
+  // 1.024 de 25/26 y ninguna de 24/25: quien lo consuma tiene que tolerar la OT sin entrada en vez
+  // de dar por hecho que siempre esta.
+  const combustible_por_ot = {};
+  combRows.filter(esConsumo).forEach(r=>{
+    if(!r.referenciaOrigen) return;
+    const e = combustible_por_ot[r.referenciaOrigen] ||
+      (combustible_por_ot[r.referenciaOrigen] = {maquina:r.maquina, maquinaId:r.maquinaId, litros:0});
+    e.litros += r.unidades;
+  });
+  Object.keys(combustible_por_ot).forEach(k=>{
+    combustible_por_ot[k].litros = Math.round(combustible_por_ot[k].litros*100)/100;
+  });
+
   // Maquinas realmente presentes en el consumo, en el orden del catalogo (no alfabetico: el catalogo
   // ya agrupa tractores / maquinaria pesada / vehiculos). Solo se ofrecen las que tienen movimientos:
   // el filtro nunca muestra una opcion que dejaria la tabla vacia.
@@ -357,7 +381,7 @@ function construirCombustible(combustibleRaw, existenciaInicial, indiceOTReferen
   return {combustible,combustible_ingresos,combustible_meses,combustible_terceros,
     combustible_litros_total,combustible_n_total,
     combustible_ingresos_litros_total,combustible_ingresos_n_total,
-    combustible_uso,combustible_maquinas,
+    combustible_uso,combustible_maquinas,combustible_por_ot,
     combustible_transferencias,combustible_transferencias_neto,combustible_transferencias_n,
     combustible_prestamos,combustible_prestamos_saldo,combustible_prestamos_mov,
     combustible_prestamos_neto,

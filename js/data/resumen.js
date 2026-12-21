@@ -3,8 +3,51 @@
 // render.js) y SIEMPRE reutiliza colecciones ya construidas por los demas dominios — nunca se
 // vuelve a recorrer OTS/rows desde cero.
 
+// Rotulo de la maquina cuando la OT no tiene ningun movimiento de combustible vinculado. No es un
+// error del dato: consultaInsumos no llega hasta el fondo del historico y las campanias viejas
+// quedan sin cubrir (ver combustible_por_ot, combustible.js).
+const MAQ_SIN_VINCULO = 'Sin movimiento de combustible vinculado';
+
+// Suma una OT de combustible operativo al desglose por maquina de su fila. El vinculo sale de
+// combustible_por_ot (combustible.js), indexado por la REFERENCIA de la OT — o.lines[0].ref, el
+// mismo "2026 - OT - 2687" que consultaInsumos trae en referenciaOrigen. Nunca por numero de OT,
+// que se repite entre campanias.
+// Sin indice, o con la OT ausente del indice, la OT va a un renglon aparte: no se reparte entre
+// las demas maquinas ni se descarta, porque la suma de los renglones tiene que seguir dando el
+// importe de la fila.
+function acumularMaquinaOT(d, o, combustiblePorOT){
+  const ref = (o.lines && o.lines[0]) ? o.lines[0].ref : '';
+  const mov = (combustiblePorOT && ref) ? combustiblePorOT[ref] : null;
+  const nombre = mov ? mov.maquina : MAQ_SIN_VINCULO;
+  if(!d.maqMap) d.maqMap = {};
+  const m = d.maqMap[nombre] ||
+    (d.maqMap[nombre] = {maquina:nombre, vinculada:!!mov, ot:0, litros:0, costo:0, destinos:{}});
+  m.ot++; m.costo += o.imp; m.litros += mov ? mov.litros : 0;
+  const destino = o.estadio || '(Sin estadio)';
+  m.destinos[destino] = (m.destinos[destino]||0) + o.imp;
+}
+
+// Cierra el desglose: ordena por importe (mismo criterio que las filas de arriba) y rotula cada
+// maquina con el destino que explica la mayor parte de su gasoil. El "y otros" no es un adorno —
+// aparece cuando ese destino principal no llega al 70% del importe de la maquina, para no dar por
+// unico un uso que en realidad esta repartido (la Excavadora Sany, por ejemplo, reparte su gasoil
+// entre cinco estadios y ninguno pasa del 47%).
+function cerrarMaquinasDetalle(d){
+  if(!d.maqMap) return [];
+  return Object.values(d.maqMap).map(m=>{
+    const orden = Object.keys(m.destinos).sort((a,b)=>m.destinos[b]-m.destinos[a]);
+    const top = orden[0] || '';
+    const parcial = !!top && m.costo>0 && (m.destinos[top]/m.costo) < 0.7;
+    return {maquina:m.maquina, vinculada:m.vinculada, ot:m.ot, costo:m.costo,
+      litros:Math.round(m.litros*100)/100,
+      destino: top ? (parcial ? top+' y otros' : top) : ''};
+  }).sort((a,b)=>b.costo-a.costo);
+}
+
 // Gastos Operativos: costo de las OT confirmadas de las actividades no agricolas de OPERATIVAS.
-function construirOperativas(OTS, costo_total){
+// `combustiblePorOT` (D.combustible_por_ot) es opcional: solo alimenta el desglose por maquina de
+// la fila de combustible. Sin el, la seccion se calcula exactamente igual que siempre.
+function construirOperativas(OTS, costo_total, combustiblePorOT){
   // ---- OPERATIVAS ----
   // "Gastos operativos" = costo de OT Confirmadas cuya Actividad es una de las categorías no
   // agrícolas de OPERATIVAS (config.js) — MISMA clasificación y fórmula (o.imp) que ya usaba esta
@@ -29,12 +72,21 @@ function construirOperativas(OTS, costo_total){
       const key=servicioLabel+'|'+contratista;
       if(!detMap[key]) detMap[key]={servicio:servicioLabel,contratista,ot:0,costo:0};
       const d=detMap[key]; d.ot++; d.costo+=o.imp;
+      // Segundo nivel SOLO para la fila de combustible: las OT sin Servicio no tienen ninguna
+      // labor cargada y su costo es integramente GASOIL (verificado contra el dato: las 769 de
+      // 26/27 traen una sola linea, de GASOIL), asi que litros e importe del desglose cierran
+      // con la fila. Las OT CON servicio no entran: hoy ninguna tiene movimiento de combustible
+      // vinculado, y colgarles litros de un importe que ademas incluye labor e insumos seria
+      // mezclar dos cosas distintas.
+      if(!o.serv) acumularMaquinaOT(d, o, combustiblePorOT);
     });
     // Filas con costo ~0 (ej. "CONSTRUCCION PUENTES LABOR PROPIA": horas de labor propia sin
     // costo cargado) se excluyen del desglose — mostrarían US$ 0,00 sin aportar nada al total, a
     // pedido del usuario. Umbral <0.005 porque fmtUSD redondea a 2 decimales: cualquier resto por
     // debajo de eso ya se ve como 0,00 en pantalla.
     const detalle=Object.values(detMap).filter(d=>Math.abs(d.costo)>=0.005).sort((a,b)=>b.costo-a.costo);
+    // El mapa de trabajo no viaja en el paquete: queda la lista ya ordenada y rotulada.
+    detalle.forEach(d=>{ d.maquinas=cerrarMaquinasDetalle(d); delete d.maqMap; });
     return {nombre:c,otConfirmadas:conf.length,costo,part:costo_total?Math.round(costo/costo_total*1000)/10:0,detalle};
   }).filter(Boolean).sort((a,b)=>b.costo-a.costo);
   const oper_costo=operativas.reduce((s,o)=>s+o.costo,0);
@@ -346,7 +398,7 @@ function construirResumen(ctx){
 // D.exceso / D.alertas / D.gastos / etc., recortados a CAMPANIA_ACTUAL, sin ninguna modificacion.
 // Por eso el paquete incluye su PROPIO control de hectareas y sus PROPIAS alertas: los necesitan las
 // reglas de Posibles Problemas, y calcularlos aca evita tocar los que consumen esos modulos.
-function construirPaqueteResumen(campania, OTS, RTK, RTK_TOT, SERV){
+function construirPaqueteResumen(campania, OTS, RTK, RTK_TOT, SERV, combustiblePorOT){
   const CONF = OTS.filter(o=>o.estado==='Confirmado');
   const total_ot = OTS.length, ot_conf = CONF.length;
   const costo_total = CONF.reduce((s,o)=>s+o.imp,0);
@@ -365,7 +417,7 @@ function construirPaqueteResumen(campania, OTS, RTK, RTK_TOT, SERV){
   // con ha_plan en 0 es false.
   const {exceso,sinrtk,exc_kpi} = construirControlHectareas(sinPlan?[]:OTS, sinPlan?{}:RTK);
   const {otsAtrasadas,totalAtrasadas,TOLERANCIA_ATRASO_DIAS} = construirAlertas(OTS);
-  const {operativas,oper_costo,oper_part} = construirOperativas(OTS, costo_total);
+  const {operativas,oper_costo,oper_part} = construirOperativas(OTS, costo_total, combustiblePorOT);
   const resumen = construirResumen({OTS,CONF,cultivos,operativas,gastos:SERV?SERV.gastos:[],
     exceso,sinrtk,exc_kpi,otsAtrasadas,totalAtrasadas,total_ot,ot_conf,costo_total,
     oper_costo,oper_part,TOLERANCIA_ATRASO_DIAS});
@@ -375,7 +427,7 @@ function construirPaqueteResumen(campania, OTS, RTK, RTK_TOT, SERV){
 // Un paquete por campania. `vigente` es el de CAMPANIA_ACTUAL, ya armado por buildData() con las
 // colecciones de siempre — se reusa tal cual, no se recalcula.
 function construirResumenPorCampania(rawTodasCampanias, campanias_ot, RTK, RTK_TOT,
-    servicios_campanias, vigente){
+    servicios_campanias, vigente, combustiblePorOT){
   const resumen_campanias = {};
   resumen_campanias[CAMPANIA_ACTUAL] = vigente;
   campanias_ot.forEach(c=>{
@@ -383,7 +435,8 @@ function construirResumenPorCampania(rawTodasCampanias, campanias_ot, RTK, RTK_T
     const OTS_c = agruparOTS(normalizarFilasOT(rawTodasCampanias.filter(row=>campaniaDeFila(row)===c)));
     // Cada campania se calcula con SUS propias OT y nada mas. Ninguna hereda ni presta OT a otra:
     // la siembra de Zafriña26 se ve en Zafriña26 y no en 26/27 (ver data.js).
-    resumen_campanias[c] = construirPaqueteResumen(c, OTS_c, RTK, RTK_TOT, servicios_campanias[c]);
+    resumen_campanias[c] = construirPaqueteResumen(c, OTS_c, RTK, RTK_TOT, servicios_campanias[c],
+      combustiblePorOT);
   });
   return resumen_campanias;
 }
