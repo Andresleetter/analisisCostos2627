@@ -53,6 +53,10 @@
 
   var descValor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
   var abierto = null;
+  // El scrollIntoView() de la opcion elegida dispara un scroll, y el listener de
+  // scroll cierra la lista: sin esta bandera el desplegable se cerraria solo al
+  // abrirse, cada vez que la opcion elegida no estuviera ya a la vista.
+  var ignorarScroll = false;
   var tecleo = '';
   var tecleoReloj = 0;
 
@@ -263,7 +267,11 @@
     if(!li) return;
     ctx.activo = k;
     li.classList.add('activa');
+    ignorarScroll = true;
     li.scrollIntoView({block:'nearest'});
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ ignorarScroll = false; });
+    });
     (ctx.conBuscador ? ctx.buscar : ctx.boton).setAttribute('aria-activedescendant', li.id);
   }
 
@@ -351,9 +359,15 @@
     if(abierto && !e.target.closest('.sel')) cerrar(abierto);
   });
   // La lista esta anclada al boton: si la pagina se mueve debajo, se cierra en vez
-  // de quedar flotando lejos de su filtro.
+  // de quedar flotando lejos de su filtro. No cuentan ni el scroll de la propia
+  // lista ni el que provoca al abrirse (ver ignorarScroll).
   window.addEventListener('resize', function(){ if(abierto) cerrar(abierto); });
-  window.addEventListener('scroll', function(){ if(abierto) cerrar(abierto); }, true);
+  window.addEventListener('scroll', function(e){
+    if(!abierto || ignorarScroll) return;
+    var t = e.target;
+    if(t && t.nodeType === 1 && t.closest && t.closest('.sel') === abierto.caja) return;
+    cerrar(abierto);
+  }, true);
 
   function convertirTodos(){
     document.querySelectorAll('select').forEach(crear);
