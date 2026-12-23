@@ -63,6 +63,19 @@
   box-shadow:var(--shadow-4);padding:6px;
   animation:selAbrir var(--dur-2) var(--ease) both}
 .sel-pop[hidden]{display:none}
+/* Con soporte de popover la lista vive en la capa superior del navegador y la
+   ubica js/selector.js en coordenadas de ventana. Hace falta porque
+   <section class="hero"> del Resumen tiene overflow:hidden y le cortaba la lista
+   por la mitad, y porque .gfilter abre su propio contexto de apilado. Hay que
+   deshacer lo que el navegador le pone de fabrica a un [popover]: inset:0,
+   margin:auto, borde y relleno propios. */
+.sel-pop[popover]{position:fixed;inset:auto;margin:0;width:auto;max-width:none;
+  overflow:visible}
+.sel-pop[popover]:not(:popover-open){display:none}
+/* Red de seguridad para un navegador sin popover: el hero suelta el recorte solo
+   mientras hay un desplegable abierto, y la caja se levanta sobre sus hermanos. */
+.hero:has(.sel.abierto){overflow:visible}
+.sel.abierto{z-index:60}
 /* Cuando abajo no queda lugar abre hacia arriba (lo decide js/selector.js, que es
    quien puede medir la ventana). */
 .sel.arriba .sel-pop{top:auto;bottom:calc(100% + 6px);animation-name:selAbrirArriba}

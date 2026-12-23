@@ -51,6 +51,17 @@
   // criterio del select nativo de Windows.
   var PAUSA_TECLEO = 700;
 
+  // La lista se abre en la CAPA SUPERIOR del navegador cuando hay soporte de
+  // popover. No es un lujo: posicionada a la vieja usanza la recortaba el
+  // overflow:hidden de <section class="hero"> —en el Resumen la lista de Campania
+  // se cortaba a la mitad— y el texto del hero se le pintaba encima, porque
+  // .gfilter abre su propio contexto de apilado con z-index:1 y adentro de ese
+  // contexto el z-index de la lista no alcanza para ganarle a un hermano posterior.
+  // En la capa superior no la recorta ni la tapa nada, sin tocar el hero.
+  // Sin soporte cae en position:absolute, y para ese caso estan el z-index y el
+  // :has() de css/selector.css.
+  var CAPA = (typeof HTMLElement !== 'undefined') && ('popover' in HTMLElement.prototype);
+
   var descValor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
   var abierto = null;
   // El scrollIntoView() de la opcion elegida dispara un scroll, y el listener de
@@ -107,7 +118,9 @@
 
     var pop = document.createElement('div');
     pop.className = 'sel-pop';
-    pop.hidden = true;
+    // manual y no auto: el cierre por clic afuera y por Escape ya los maneja este
+    // archivo, y un popover auto ademas se cerraria antes de que corra lo nuestro.
+    if(CAPA) pop.popover = 'manual'; else pop.hidden = true;
 
     var buscar = document.createElement('input');
     buscar.type = 'text';
@@ -228,7 +241,7 @@
     abierto = ctx;
     ctx.buscar.value = '';
     pintar(ctx);
-    ctx.pop.hidden = false;
+    if(CAPA) ctx.pop.showPopover(); else ctx.pop.hidden = false;
     ctx.caja.classList.add('abierto');
     ctx.boton.setAttribute('aria-expanded', 'true');
     // Donde entra mejor. Primero se intenta abajo, que es lo esperable; si abajo
@@ -240,6 +253,16 @@
     var libreArriba = r.top - 14;
     var arriba = libreAbajo < 220 && libreArriba > libreAbajo;
     ctx.caja.classList.toggle('arriba', arriba);
+    // En la capa superior la lista ya no cuelga del boton: hay que ubicarla a mano,
+    // en coordenadas de ventana. Se cierra al scrollear, asi que no hay que seguirla.
+    if(CAPA){
+      var ancho = Math.min(Math.max(r.width, 260), window.innerWidth - 24);
+      ctx.pop.style.width = ancho + 'px';
+      ctx.pop.style.left = Math.max(12, Math.min(r.left, window.innerWidth - ancho - 12)) + 'px';
+      if(arriba){ ctx.pop.style.top = 'auto';
+        ctx.pop.style.bottom = (window.innerHeight - r.top + 6) + 'px'; }
+      else { ctx.pop.style.bottom = 'auto'; ctx.pop.style.top = (r.bottom + 6) + 'px'; }
+    }
     var hueco = (arriba ? libreArriba : libreAbajo) - (ctx.conBuscador ? 46 : 0) - 14;
     ctx.lista.style.maxHeight = Math.max(160, Math.min(300, hueco)) + 'px';
     marcar(ctx, Math.max(0, ctx.ops.indexOf(ctx.sel.selectedIndex)));
@@ -247,7 +270,8 @@
   }
 
   function cerrar(ctx, devolverFoco){
-    ctx.pop.hidden = true;
+    if(CAPA){ if(ctx.pop.matches(':popover-open')) ctx.pop.hidePopover(); }
+    else ctx.pop.hidden = true;
     ctx.caja.classList.remove('abierto', 'arriba');
     ctx.boton.setAttribute('aria-expanded', 'false');
     ctx.boton.removeAttribute('aria-activedescendant');
