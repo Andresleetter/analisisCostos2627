@@ -52,6 +52,10 @@
      shell.css porque la corrige, y ANTES de reporte.css, que tiene que seguir ganando en papel.
      Es una sola hoja aditiva: quitando este link el tablero vuelve exactamente a como estaba. -->
 <link rel="stylesheet" href="css/horizon.css">
+<!-- Desplegable propio de los filtros (23/12/2026). Va DESPUES de gastos/auditoria/horizon,
+     que son las hojas de las que el boton hereda cuerpo, borde y padding, y ANTES de
+     responsive.css, que es la que lo adapta al ancho del telefono. -->
+<link rel="stylesheet" href="css/selector.css">
 <!-- Capa de adaptacion al dispositivo (04/12/2026). Va DESPUES de shell.css y horizon.css porque
      lo que hace es corregir reglas de esas dos, y una media query no suma especificidad: lo unico
      que gana es el orden de carga. Antes de reporte.css, que sigue mandando en papel. Quitando
@@ -704,5 +708,8 @@
      aria-current sobre la pestania activa y los badges en cero. Nada de esto toca un dato ni es
      necesario para leer un numero. Va ultimo porque observa nodos que render.js ya creo. -->
 <script src="js/ui.js" defer></script>
+<!-- Ultimo: convierte los <select> ya poblados por render.js en el desplegable propio. Si no
+     carga, los filtros siguen siendo <select> nativos y el tablero anda igual. -->
+<script src="js/selector.js" defer></script>
 </body>
 </html>

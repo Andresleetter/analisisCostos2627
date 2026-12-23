@@ -223,7 +223,7 @@
   box-shadow:var(--hz-shadow-sm);
   padding:14px 18px;
 }
-.isla .gfilter select{
+.isla .gfilter select,.isla .gfilter .sel-boton{
   border-width:1.5px;
   border-radius:12px;
   transition:border-color .18s ease,box-shadow .18s ease;
@@ -234,9 +234,14 @@
    esto con los tres primeros desde una base de 170; se baja la base y se suma el cuarto, que
    todavia estaba con el min-width de 200 del caso general. El boton se va al extremo derecho,
    como en Horizon, en vez de quedar pegado al ultimo select. */
-.isla #cmes,.isla #cterc,.isla #cmaq,.isla #ctipo{flex:1 1 150px;min-width:138px}
+.isla #cmes,.isla #cterc,.isla #cmaq,.isla #ctipo,
+.isla .gfilter>.sel[data-sel="cmes"],.isla .gfilter>.sel[data-sel="cterc"],
+.isla .gfilter>.sel[data-sel="cmaq"],.isla .gfilter>.sel[data-sel="ctipo"]{flex:1 1 150px;min-width:138px}
 .isla .gfilter #comb-print{margin-left:auto}
-.isla .gfilter select:focus{
+/* La lista del selector propio se redondea como las tarjetas de Horizon. */
+.isla .sel-pop{border-radius:16px}
+.isla .gfilter select:focus,.isla .gfilter .sel-boton:focus-visible,
+.isla .gfilter .sel.abierto .sel-boton{
   outline:none;
   border-color:var(--acento);
   box-shadow:var(--hz-ring);

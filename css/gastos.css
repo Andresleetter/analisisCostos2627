@@ -4,8 +4,8 @@
    sola fila. */
 .gfilter{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-md);padding:12px 16px}
 .gfilter label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
-.gfilter select,.gfilter .ha-selector-toggle{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--teal);border:1.5px solid var(--line);border-radius:var(--radius-input);padding:8px 14px;background:#fcfdfb;cursor:pointer;min-width:200px}
-.gfilter select:focus,.gfilter .ha-selector-toggle:focus-visible{outline:none;border-color:var(--green)}
+.gfilter select,.gfilter .sel-boton,.gfilter .ha-selector-toggle{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--teal);border:1.5px solid var(--line);border-radius:var(--radius-input);padding:8px 14px;background:#fcfdfb;cursor:pointer;min-width:200px}
+.gfilter select:focus,.gfilter .sel-boton:focus-visible,.gfilter .ha-selector-toggle:focus-visible{outline:none;border-color:var(--green)}
 /* min-width:0 es necesario para que el ellipsis funcione en un hijo flex (por defecto un item
    flex no se encoge por debajo del tamaño de su contenido) — así un texto de filtro largo (ej.
    "Toda la campaña · COADYUVANTE · Agriker Aqua") trunca en una sola línea en vez de pasar a dos
@@ -13,10 +13,11 @@
 .gfilter .fnote{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* Insumos ya no tiene fnote de contexto — sus 3 selects crecen para ocupar el espacio libre de la
    fila (scoped por id, no por .gfilter select, para no afectar los filtros de otras pestañas). */
-#imes, #itipo, #iinsumo{flex:1 1 200px}
+#imes, #itipo, #iinsumo,
+.gfilter>.sel[data-sel="imes"],.gfilter>.sel[data-sel="itipo"],.gfilter>.sel[data-sel="iinsumo"]{flex:1 1 200px}
 /* Campaña (Servicios) muestra valores cortos tipo "26/27": no necesita el min-width de 200px del
    resto de los selects, así no empuja al filtro de Mes a otra línea. */
-#gcampania{min-width:110px}
+#gcampania,.gfilter>.sel[data-sel="gcampania"]{min-width:110px}
 /* Cinco KPI: Gasto Total, Labores Ejecutadas y los tres de plata (labor, insumos, combustible),
    que reparten el Gasto Total. Ver renderG en render.js. */
 .gkpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:20px}
@@ -74,8 +75,11 @@
 .chip-etapa{background:#f0e6d2;color:#6b4f13}
 .scontr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
 .scontr label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
-.scontr select{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--teal);border:1.5px solid var(--line);border-radius:var(--radius-input);padding:6px 12px;background:#fcfdfb;cursor:pointer;min-width:190px}
-.scontr select:focus{outline:none;border-color:var(--green)}
+.scontr select,.scontr .sel-boton{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--teal);border:1.5px solid var(--line);border-radius:var(--radius-input);padding:6px 12px;background:#fcfdfb;cursor:pointer;min-width:190px}
+.scontr select:focus,.scontr .sel-boton:focus-visible,.scontr .sel.abierto .sel-boton{outline:none;border-color:var(--green)}
+/* Igual que en .gfilter, el ancho minimo lo lleva la caja del selector propio y no su boton
+   (ver el comentario de .sel>.sel-boton en css/selector.css). */
+.scontr>.sel{min-width:190px}
 /* wrap: con dos KPI nunca hace falta (Gasoil por Area), pero Trabajos para Terceros tiene
    cuatro y en pantalla angosta se salian del panel, empujando el scroll horizontal de toda la
    pagina. Envolver no cambia nada donde ya entraban. */
@@ -97,13 +101,14 @@
 @media(max-width:900px){.gkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Cultivo (Servicios): valores cortos tipo "ARROZ" — mismo criterio que #gcampania, no necesita
    el min-width de 200px del resto de los selects para no empujar la barra a otra línea. */
-#gcultivo{min-width:150px}
+#gcultivo,.gfilter>.sel[data-sel="gcultivo"]{min-width:150px}
 /* Combustible tiene 3 selects (Mes / Tercero / Máquina). Con el min-width de 200px de .gfilter no
    entran en una fila de escritorio; se los deja crecer desde una base menor y repartirse el ancho
    en partes iguales, igual que los 3 de Insumos. La barra NO lleva nota de contexto (.fnote): los
    propios selects ya dicen qué está filtrado, y su texto —de largo variable, ej. el nombre de un
    contratista— movía el ancho de los selects cada vez que cambiaba el filtro. */
-#cmes, #cterc, #cmaq{flex:1 1 170px;min-width:150px}
+#cmes, #cterc, #cmaq,
+.gfilter>.sel[data-sel="cmes"],.gfilter>.sel[data-sel="cterc"],.gfilter>.sel[data-sel="cmaq"]{flex:1 1 170px;min-width:150px}
 /* ---- Servicios · Detalle por Servicio desplegable ---- */
 /* Fila clicable que despliega las OT que componen ese servicio. Mismos tonos y mismo caret
    (.ip-caret) que el detalle de parcelas de la Auditoría y el Consumo de Combustible, para que el

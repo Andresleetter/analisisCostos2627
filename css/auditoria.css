@@ -19,7 +19,8 @@
    Servicios/Combustible/Insumos, que siguen con su ancho original. */
 .ip-filter{gap:8px 10px}
 .ip-filter label{font-size:10.5px}
-.ip-filter select{min-width:0;flex:1 1 118px;font-size:12.5px;padding:7px 10px}
+.ip-filter select,.ip-filter .sel-boton{font-size:12.5px;padding:7px 10px}
+.ip-filter>select,.gfilter.ip-filter>.sel{min-width:0;flex:1 1 118px}
 
 /* Aviso de cobertura de hectáreas: informativo, no un error — por eso el tono ámbar del resto del
    dashboard (--y) y no el rojo de .errbanner, que señala un fallo. */

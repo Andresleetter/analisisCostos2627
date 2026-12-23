@@ -1,0 +1,109 @@
+/* ============================================================================
+   SELECTOR DEL TABLERO · css/selector.css
+   ============================================================================
+   La piel del desplegable propio que js/selector.js monta encima de cada
+   <select>. Reemplazó a la lista del sistema operativo el 23/12/2026, a pedido
+   del usuario: era lo único de la pantalla con tipografía de Windows, esquinas
+   cuadradas y azul de selección.
+
+   EL TAMAÑO DEL BOTÓN NO ESTÁ ACÁ. Cuerpo, borde, color y padding los hereda de
+   las mismas reglas que pintaban al <select> —.gfilter select (gastos.css:7),
+   .scontr select, .ip-filter select (auditoria.css) y la versión Horizon
+   (horizon.css)—, a las que se les agregó .sel-boton al lado. Así el filtro mide
+   exactamente lo que medía y no hay dos lugares donde cambiarle el ancho.
+   Acá está solo lo que el select nativo no tenía: la caja, la flecha, la lista
+   flotante y sus opciones.
+
+   LOS ANCHOS POR ID VAN A LA CAJA, NO AL BOTÓN. En la fila de filtros el item
+   de flex/grid pasó a ser .sel, así que las reglas que daban ancho por id
+   (#imes, #gcampania, #cmes…) llevan al lado su .sel[data-sel="…"]. El botón va
+   siempre al 100% de su caja. El id original se deja en cada regla a propósito:
+   si js/selector.js no cargara, el <select> queda visible y con su ancho.
+   ============================================================================ */
+
+/* La caja ocupa el lugar que ocupaba el select y es el ancla de la lista, que se
+   posiciona absoluta respecto de ella — mismo criterio que .ha-selector
+   (css/panel.css), el control de varios valores de Control de Hectáreas. */
+.sel{position:relative;display:inline-block;min-width:0;max-width:100%}
+.gfilter>.sel{min-width:200px}
+
+/* El botón tiene que verse igual que el select que reemplaza: lo único propio es
+   sacarle los defaults del navegador y hacerle lugar a la flecha. */
+.sel-boton{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:8px;
+  width:100%;text-align:left;line-height:1.25;
+  transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
+.sel-texto{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* El ancho mínimo lo lleva la caja, NO el botón. El botón entra en las mismas
+   reglas que pintaban al <select> y de ahí se traía el min-width:200px, que con
+   width:100% empujaba a la caja a 200px y le ganaba a los anchos por id: Campaña
+   de Servicios pasaba de 112px a 200 y corría la fila entera. */
+.sel>.sel-boton{min-width:0}
+.sel-boton:hover{border-color:var(--line-strong)}
+.sel.abierto .sel-boton{border-color:var(--acento)}
+
+/* La flecha es el mismo chevron fino de 1,2px que abre las filas de las tablas
+   (.ip-caret, css/auditoria.css): dos bordes girados, no un carácter. Mira hacia
+   abajo en reposo y se da vuelta al abrir, que es lo que se espera de un
+   desplegable; el de las filas gira de derecha a abajo. Es el mismo trazo. */
+.sel-flecha{flex:0 0 auto;width:9px;height:9px;position:relative}
+.sel-flecha::before{content:"";position:absolute;left:1px;top:1px;width:6px;height:6px;
+  border-right:1.2px solid var(--muted);border-bottom:1.2px solid var(--muted);
+  transform:translateY(-1px) rotate(45deg);
+  transition:transform var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+.sel-boton:hover .sel-flecha::before{border-color:var(--ink)}
+.sel.abierto .sel-flecha::before{transform:translateY(1px) rotate(-135deg);
+  border-color:var(--acento)}
+
+/* ---- La lista ----
+   Flota sobre la fila de filtros, no la empuja. z-index 40 la deja por encima del
+   .ha-selector-menu (30) y por debajo del encabezado pegajoso. */
+.sel-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:40;
+  width:max(100%,260px);max-width:min(400px,calc(100vw - 48px));
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius-md);
+  box-shadow:var(--shadow-4);padding:6px;
+  animation:selAbrir var(--dur-2) var(--ease) both}
+.sel-pop[hidden]{display:none}
+/* Cuando abajo no queda lugar abre hacia arriba (lo decide js/selector.js, que es
+   quien puede medir la ventana). */
+.sel.arriba .sel-pop{top:auto;bottom:calc(100% + 6px);animation-name:selAbrirArriba}
+@keyframes selAbrir{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes selAbrirArriba{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.sel-buscar{width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;font-weight:600;
+  color:var(--ink);padding:7px 10px;margin-bottom:6px;
+  border:1px solid var(--line);border-radius:var(--radius-input);background:var(--bg)}
+.sel-buscar::placeholder{color:var(--muted);font-weight:500}
+.sel-buscar:focus{outline:none;border-color:var(--acento);box-shadow:var(--hz-ring)}
+.sel-buscar[hidden]{display:none}
+
+.sel-lista{list-style:none;margin:0;padding:0;max-height:300px;overflow-y:auto;
+  overscroll-behavior:contain}
+
+/* El sangrado de 24px de la izquierda es el lugar del tilde de la opción elegida:
+   reservado siempre, así la lista no se corre cuando cambiás de opción. */
+.sel-op{position:relative;padding:8px 10px 8px 24px;font-size:13px;color:var(--ink-soft);
+  border-radius:var(--radius-input);cursor:pointer;line-height:1.3}
+.sel-op:hover,.sel-op.activa{background:var(--surface-2);color:var(--ink)}
+.sel-op[aria-selected="true"]{color:var(--acento);font-weight:700}
+.sel-op[aria-selected="true"]::before{content:"";position:absolute;left:9px;top:50%;
+  width:4px;height:8px;margin-top:-6px;
+  border-right:1.5px solid var(--acento);border-bottom:1.5px solid var(--acento);
+  transform:rotate(45deg)}
+
+.sel-vacio{margin:0;padding:12px 10px;font-size:12.5px;color:var(--muted);text-align:center}
+.sel-vacio[hidden]{display:none}
+
+/* Por debajo de 860px la fila de filtros pasa a grid y la caja toma la columna
+   entera: eso lo hace css/responsive.css, con la misma regla que ya adaptaba al
+   <select>. Acá queda solo lo que es de la lista. */
+@media(max-width:860px){
+  .sel-pop{width:100%;max-width:none}
+}
+
+/* En papel no hay nada que desplegar. */
+@media print{ .sel-pop{display:none!important} .sel-flecha{visibility:hidden} }
+
+@media (prefers-reduced-motion: reduce){
+  .sel-pop{animation:none}
+  .sel-boton,.sel-flecha::before{transition:none}
+}

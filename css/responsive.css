@@ -168,11 +168,11 @@
   /* El control pierde dos puntos de cuerpo y cuatro de padding lateral: la fila baja de 40 a 34px
      y entra un filtro más por pantalla. En pantalla táctil el bloque 6 lo vuelve a subir a 44,
      que es el mínimo para el dedo — ahí la densidad cede ante poder tocarlo. */
-  .gfilter select,.gfilter .ha-selector-toggle{font-size:12.5px;padding:7px 10px}
+  .gfilter select,.gfilter .sel-boton,.gfilter .ha-selector-toggle{font-size:12.5px;padding:7px 10px}
   /* min-width:0 + width:100% — el control toma la columna entera y ni crece ni la desborda. Va
      con selector descendente y no con hijo directo para igualar la especificidad de gastos.css:7,
      que es la regla que fija los 200px. */
-  .gfilter select,.gfilter input,.gfilter .ha-selector-toggle{min-width:0;width:100%;max-width:none}
+  .gfilter select,.gfilter input,.gfilter .sel,.gfilter .ha-selector-toggle{min-width:0;width:100%;max-width:none}
   .gfilter .ha-selector{min-width:0;width:100%}
   /* Lo que no es par etiqueta+control ocupa la fila entera: notas, contadores y botones. Un botón
      de ancho completo al pie del bloque es además un objetivo táctil cómodo. */
@@ -214,10 +214,10 @@
     align-items:end;
     column-gap:12px;row-gap:3px;
   }
-  .gfilter:has(>:nth-child(4))>:is(label,select,.ha-selector):nth-child(4n+1),
-  .gfilter:has(>:nth-child(4))>:is(label,select,.ha-selector):nth-child(4n+2){grid-column:1}
-  .gfilter:has(>:nth-child(4))>:is(label,select,.ha-selector):nth-child(4n+3),
-  .gfilter:has(>:nth-child(4))>:is(label,select,.ha-selector):nth-child(4n+4){grid-column:2}
+  .gfilter:has(>:nth-child(4))>:is(label,select,.sel,.ha-selector):nth-child(4n+1),
+  .gfilter:has(>:nth-child(4))>:is(label,select,.sel,.ha-selector):nth-child(4n+2){grid-column:1}
+  .gfilter:has(>:nth-child(4))>:is(label,select,.sel,.ha-selector):nth-child(4n+3),
+  .gfilter:has(>:nth-child(4))>:is(label,select,.sel,.ha-selector):nth-child(4n+4){grid-column:2}
   /* El aire que separa un par del siguiente va arriba del rótulo, no entre rótulo y control: así
      el par se lee como una sola cosa. */
   .gfilter:has(>:nth-child(4))>label{margin-top:7px}
