@@ -1146,35 +1146,13 @@ function renderAuditoriaSiembra(){
   const A = D.auditoria_siembra;
   const sinDato = '<span class="ip-sin">—</span>';
 
-  // El aviso explica de dónde sale cada columna y, sobre todo, que esta tabla NO mueve ningún
-  // número del dashboard. Es lo primero que hay que saber antes de leer una diferencia.
   // El acceso a Albor es la acción que sigue a leer esta tabla: va en su propia barra, arriba de
-  // todo, con el mismo botón de contorno que ya usa "Ver detalle" en Posibles Problemas. Antes era
-  // un link dentro del párrafo del aviso y quedaba invisible.
+  // todo, con el mismo botón de contorno que ya usa "Ver detalle" en Posibles Problemas.
   document.getElementById('sb-acciones').innerHTML =
     '<a class="prob-link sb-albor" href="'+ALBOR_CULTIVOS_URL+'" target="_blank" rel="noopener noreferrer" '+
     'title="Abre la pantalla de Cultivos de Albor, donde se cargan las hectáreas sembradas de cada parcela">'+
     'Cargar hectáreas sembradas en Albor <span class="sb-ext">↗</span></a>'+
     '<span class="sb-acciones-nota">Ahí se corrige lo que esta tabla señala</span>';
-  document.getElementById('sb-aviso').innerHTML =
-    '<b>Qué compara esta tabla.</b> «Sembrado (OT)» sale de las órdenes de trabajo de siembra '+
-    '<b>confirmadas</b> — la misma fuente con que el Resumen Ejecutivo calcula el avance. '+
-    '«Declarado (parcela)» es el campo <i>hectareasSembradas</i> de la parcela, que <b>ningún otro '+
-    'módulo del dashboard usa</b>: entra únicamente acá, para poder detectar diferencias de carga. '+
-    'Nada de lo que se ve en el resto del dashboard depende de ella. '+
-    '<b>Son dos comparaciones encadenadas:</b> primero las dos fuentes entre sí — tienen que decir '+
-    'lo mismo —, y después ese número contra el <b>plan</b> del lote, que es lo que dice si la '+
-    'siembra se terminó. Una parcela puede tener las dos fuentes de acuerdo y aun así estar a medio '+
-    'sembrar. '+
-    '<b>La resiembra no suma superficie:</b> resembrar es volver a sembrar lo ya sembrado, '+
-    'así que sus hectáreas se muestran aparte y no entran en «Sembrado (OT)». '+
-    (A.n_sin_sembrar
-      ? '<b>Las parcelas «Sin sembrar»</b> —hoy '+A.n_sin_sembrar+', con '+fmt2(A.ha_sin_sembrar)+
-        ' ha de plan— tienen preparación de suelo confirmada y ninguna OT de siembra. Van al final '+
-        'de la tabla y no cuentan como desvío: no hay dos fuentes que comparar, hay una etapa que '+
-        'todavía no empezó. '
-      : '')+
-    '<b>Clic en una fila</b> para ver las OT que la componen.';
 
   // Las cuatro cifras van en tarjetas .kpi, las MISMAS que usan los otros seis modulos (ver
   // kpiAuditoria mas abajo). Hasta el 19/11/2026 eran .rc-chip, una pieza propia de Auditoria —
