@@ -61,6 +61,10 @@
      que gana es el orden de carga. Antes de reporte.css, que sigue mandando en papel. Quitando
      este link el tablero vuelve a su comportamiento anterior, sin romper nada. -->
 <link rel="stylesheet" href="css/responsive.css">
+<!-- Selector de rango de meses de Combustible (30/12/2026). Va DESPUES de horizon.css y
+     responsive.css porque repite para .per los anchos y la grilla del telefono que esas dos
+     hojas escriben para .sel, con la misma especificidad: lo unico que decide es el orden. -->
+<link rel="stylesheet" href="css/periodo.css">
 <!-- Ultima a proposito: la hoja de impresion necesita ganarle a las de modulo y al vestido por
      orden de carga, sin subir especificidad. Ver css/reporte.css. -->
 <link rel="stylesheet" href="css/reporte.css">
@@ -347,8 +351,17 @@
   <!-- TAB 3: Combustible -->
   <section class="page" id="pg-combustible">
     <div class="gfilter">
-      <label for="cmes">Mes</label>
-      <select id="cmes"><option value="ALL">Toda la Campaña</option></select>
+      <!-- Período: un RANGO de fechas, no un mes suelto ("de enero a noviembre" no se podía
+           pedir, ni un corte por día). Estos dos campos son la fuente de la verdad y son lo
+           que lee render.js. js/periodo.js los MUEVE adentro de un desplegable propio, bajo
+           "Fechas exactas", y les agrega arriba una grilla de meses que es el atajo para el
+           caso normal. Sin ese archivo los dos campos quedan acá y el período se elige igual,
+           con el calendario del navegador. -->
+      <label for="cfecha-desde">Período</label>
+      <div class="per" id="cper" data-desde="cfecha-desde" data-hasta="cfecha-hasta">
+        <input type="date" id="cfecha-desde" aria-label="Fecha inicial">
+        <input type="date" id="cfecha-hasta" aria-label="Fecha final">
+      </div>
       <label for="cterc">Tercero</label>
       <select id="cterc"><option value="ALL">Todos</option></select>
       <!-- Máquina: sale de la observación de la OT (ver COMBUSTIBLE_MAQUINAS en js/config.js, que
@@ -707,6 +720,10 @@
      aria-current sobre la pestania activa y los badges en cero. Nada de esto toca un dato ni es
      necesario para leer un numero. Va ultimo porque observa nodos que render.js ya creo. -->
 <script src="js/ui.js" defer></script>
+<!-- Rango de meses de Combustible. VA ANTES de selector.js, a proposito: esconde sus dos
+     <select> y asi selector.js —que saltea los que ya estan hidden— no les monta encima su
+     propio desplegable. Si no carga, quedan los dos <select> y el rango se elige igual. -->
+<script src="js/periodo.js" defer></script>
 <!-- Ultimo: convierte los <select> ya poblados por render.js en el desplegable propio. Si no
      carga, los filtros siguen siendo <select> nativos y el tablero anda igual. -->
 <script src="js/selector.js" defer></script>

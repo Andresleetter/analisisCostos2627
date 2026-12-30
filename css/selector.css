@@ -16,7 +16,7 @@
 
    LOS ANCHOS POR ID VAN A LA CAJA, NO AL BOTÓN. En la fila de filtros el item
    de flex/grid pasó a ser .sel, así que las reglas que daban ancho por id
-   (#imes, #gcampania, #cmes…) llevan al lado su .sel[data-sel="…"]. El botón va
+   (#imes, #gcampania, #cterc…) llevan al lado su .sel[data-sel="…"]. El botón va
    siempre al 100% de su caja. El id original se deja en cada regla a propósito:
    si js/selector.js no cargara, el <select> queda visible y con su ancho.
    ============================================================================ */

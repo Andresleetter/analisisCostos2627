@@ -115,6 +115,51 @@ function stockInicioDePeriodo(mes, stockBase, movsIngreso, movsConsumo){
     + movsIngreso.filter(r=>r.mesnum<mes).reduce((s,r)=>s+r.cantidad,0)
     - movsConsumo.filter(r=>r.mesnum<mes).reduce((s,r)=>s+r.cantidad,0);
 }
+// ---- Filtro de período: dos <input type="date"> ----
+// Las cuatro funciones de abajo son todo lo que sabe el tablero sobre un rango de fechas. Las
+// comparten el selector de Combustible (js/periodo.js) y render.js, que tienen que entender
+// exactamente lo mismo por los mismos valores.
+
+// 'AAAA-MM-DD' -> Date a medianoche LOCAL. new Date('2026-01-01') la interpretaría como UTC y
+// en Paraguay caería el 31/12 a las 21:00, o sea un día antes del que se eligió.
+function fechaDeInput(v){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v==null?'':v));
+  return m ? new Date(+m[1], +m[2]-1, +m[3]) : null;
+}
+// Date -> 'AAAA-MM-DD', que es el único formato que acepta el .value de un <input type="date">.
+function isoFecha(d){
+  return d ? d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2) : '';
+}
+// Los dos campos -> {desde, hasta}, normalizado. null de un lado = sin tope por ese lado.
+// El tope de arriba se estira al FINAL del día: un campo de fecha es medianoche, y un
+// movimiento cargado ese mismo día quedaría afuera si se comparara contra su propia medianoche.
+function periodoDe(inpD, inpH){
+  let d=fechaDeInput(inpD && inpD.value), h=fechaDeInput(inpH && inpH.value);
+  if(d && h && d>h){ const t=d; d=h; h=t; }
+  if(h) h=new Date(h.getFullYear(), h.getMonth(), h.getDate(), 23, 59, 59, 999);
+  return {desde:d, hasta:h};
+}
+// El rótulo del período, uno solo para el botón del selector y para el encabezado del reporte
+// impreso: con la frase escrita dos veces, tarde o temprano dejan de coincidir.
+// Un rango que empieza el día 1 y termina el último día del mes se dice con los nombres de los
+// meses —que es como lo pidió quien lo eligió desde la grilla— y cualquier otro, con las dos
+// fechas. El año va siempre: el rango se guarda como fechas y puede cruzar de un año al otro.
+function rotuloPeriodo(inpD, inpH){
+  const d=fechaDeInput(inpD && inpD.value), h=fechaDeInput(inpH && inpH.value);
+  if(!d && !h) return 'Toda la Campaña';
+  if(!d) return 'Hasta el '+ipFecha(h);
+  if(!h) return 'Desde el '+ipFecha(d);
+  const a=d<=h?d:h, b=d<=h?h:d;
+  const ultimoDia=new Date(b.getFullYear(), b.getMonth()+1, 0).getDate();
+  if(a.getDate()===1 && b.getDate()===ultimoDia){
+    if(a.getFullYear()===b.getFullYear()){
+      return (a.getMonth()===b.getMonth() ? MES[a.getMonth()+1]
+              : MES[a.getMonth()+1]+' a '+MES[b.getMonth()+1])+' '+a.getFullYear();
+    }
+    return MES[a.getMonth()+1]+' '+a.getFullYear()+' a '+MES[b.getMonth()+1]+' '+b.getFullYear();
+  }
+  return ipFecha(a)+' al '+ipFecha(b);
+}
 // ---- Insumos: unidad de medida dinámica de los KPIs (Stock Inicial/Ingreso/Consumo/Balance) ----
 // La unidad de cada KPI se deriva de las filas de insumos_stock_flujo que quedan tras aplicar los
 // filtros activos (Tipo de Insumo + Insumo, y el período vía como se arma flujoRows en render.js).

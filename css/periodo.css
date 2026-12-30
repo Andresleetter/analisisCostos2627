@@ -1,0 +1,134 @@
+/* ============================================================================
+   PERÍODO DE COMBUSTIBLE · css/periodo.css
+   ============================================================================
+   La piel del selector de rango de fechas que js/periodo.js monta sobre
+   #cfecha-desde y #cfecha-hasta. Reemplazó al filtro de un solo mes el
+   30/12/2026, a pedido del usuario: hacía falta pedir "de enero a noviembre", y
+   después también el corte por fecha exacta.
+
+   EL BOTÓN NO SE VISTE ACÁ. Reusa las clases .sel-boton y .sel-flecha de
+   css/selector.css, así que cuerpo, borde, padding y chevron son exactamente los
+   del resto de los filtros y hay un solo lugar donde cambiarlos. La tarjeta
+   flotante reusa .sel-pop, que ya resuelve la capa superior del navegador.
+
+   EL ANCHO TAMPOCO ESTÁ ACÁ. .per entró en las mismas reglas que ya daban ancho
+   a sus tres hermanos de la fila de Combustible —css/gastos.css, css/horizon.css—
+   y en la grilla del teléfono de css/responsive.css. Así la barra se sigue
+   tocando en un solo lugar. Acá está la caja, el estado abierto y el contenido de
+   la tarjeta: cabecera de año, grilla de meses y las dos fechas exactas.
+
+   POR QUÉ LA CAJA ES .per Y NO .sel. js/selector.js cierra su lista al hacer clic
+   fuera de un .sel. Si este control compartiera la clase, abrir el período no
+   cerraría un desplegable abierto y quedarían dos flotando a la vez. Son dos
+   componentes distintos y cada uno cierra el suyo.
+   ============================================================================ */
+
+/* La caja ocupa el lugar que ocupaba el <select> y es el ancla de la tarjeta
+   cuando el navegador no tiene popover. Mismo criterio que .sel. */
+.per{position:relative;display:inline-block;min-width:0;max-width:100%}
+/* El ancho mínimo lo lleva la caja, no el botón: el botón entra en las mismas
+   reglas que pintan a los <select> y de ahí se traería un min-width que, con
+   width:100%, empujaría a la caja y le ganaría a los anchos de la fila. */
+.per>.sel-boton{min-width:0}
+
+/* Abierto: el mismo acento y el mismo giro del chevron que .sel.abierto. */
+.per.abierto .sel-boton{border-color:var(--acento)}
+.per.abierto .sel-flecha::before{transform:translateY(1px) rotate(-135deg);
+  border-color:var(--acento)}
+/* Hacia arriba cuando abajo no entra (lo decide js/periodo.js, que mide). */
+.per.arriba .sel-pop{top:auto;bottom:calc(100% + 6px);animation-name:selAbrirArriba}
+/* Red de seguridad para un navegador sin popover: la caja se levanta sobre sus
+   hermanos de la fila de filtros. */
+.per.abierto{z-index:60}
+
+/* ---- La tarjeta ---- */
+.per-pop{padding:12px}
+
+/* Cabecera: el año entre las dos flechas. Con un solo año de datos las flechas
+   quedan deshabilitadas y la cabecera es simplemente el año — que es el dato que
+   importa, porque el rango se guarda como fechas y no como números de mes. */
+.per-cab{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.per-anio{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:var(--ls-tight)}
+.per-anio-nav{width:26px;height:26px;display:grid;place-items:center;
+  font-family:inherit;font-size:15px;line-height:1;color:var(--muted);
+  background:transparent;border:0;border-radius:var(--radius-input);cursor:pointer;
+  transition:background var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+.per-anio-nav:hover:not(:disabled){background:var(--surface-2);color:var(--ink)}
+.per-anio-nav:focus-visible{outline:none;box-shadow:var(--hz-ring);color:var(--acento)}
+.per-anio-nav:disabled{opacity:.3;cursor:default}
+
+/* min-height fija dos renglones: el texto cambia al elegir el primer mes y sin
+   esto la tarjeta salta de alto justo cuando el puntero está por hacer el
+   segundo clic. */
+.per-ayuda{margin:2px 0 10px;font-size:11.5px;color:var(--muted);text-align:center;
+  line-height:1.35;min-height:2.7em}
+
+.per-grilla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.per-mes{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink-soft);
+  background:var(--surface-2);border:0;border-radius:var(--radius-input);
+  padding:9px 0;cursor:pointer;
+  transition:background var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+.per-mes:hover:not(:disabled){background:var(--surface-3);color:var(--ink)}
+/* El foco se dibuja por encima de los meses vecinos: el anillo de --ring se sale
+   del casillero y con 7px de gap tocaría al de al lado. */
+.per-mes:focus-visible{outline:none;position:relative;z-index:1;box-shadow:var(--ring)}
+/* Un mes sin ningún movimiento de gasoil: se muestra apagado en vez de
+   desaparecer, así la grilla siempre tiene doce casilleros y se ve de un vistazo
+   dónde no hubo nada. */
+.per-mes:disabled{background:transparent;color:var(--line-strong);cursor:default;opacity:.55}
+/* Dentro del rango; los dos extremos, macizos. El tinte intermedio es --c-pist (el petróleo
+   del logo al 12%) subido a ~20%: al 12% se confundía con el beige de los meses en reposo y
+   había que mirar dos veces para ver dónde empieza y dónde termina el rango. El fallback es
+   el token tal cual, para un navegador sin color-mix. */
+.per-mes.dentro{background:var(--c-pist);color:var(--acento)}
+@supports (background:color-mix(in srgb,red,blue)){
+  .per-mes.dentro{background:color-mix(in srgb, var(--acento) 20%, var(--card))}
+}
+.per-mes.punta{background:var(--acento);color:var(--on-acento)}
+
+/* ---- Fechas exactas ----
+   Son los dos <input type="date"> de verdad, mudados acá adentro por
+   js/periodo.js: no hay una copia. El calendario y el tecleo los pone el
+   navegador, que para una fecha hace mejor trabajo que cualquier cosa propia. */
+.per-exacto{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.per-exacto-t{margin:0 0 6px;font-size:10.5px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:var(--ls-caps)}
+.per-fechas{display:flex;align-items:center;gap:6px}
+.per-a{font-size:11.5px;color:var(--muted);flex:0 0 auto}
+.per-fechas input[type="date"]{flex:1 1 0;min-width:0;width:100%;box-sizing:border-box;
+  font-family:inherit;font-size:12px;font-weight:700;color:var(--ink);
+  padding:6px 8px;background:var(--bg);
+  border:1px solid var(--line);border-radius:var(--radius-input)}
+.per-fechas input[type="date"]:focus{outline:none;border-color:var(--acento);
+  box-shadow:var(--hz-ring)}
+
+.per-todo{display:block;width:100%;margin-top:10px;font-family:inherit;font-size:12px;
+  font-weight:700;color:var(--acento);background:transparent;
+  border:1.5px solid var(--line);border-radius:var(--radius-input);padding:8px 0;
+  cursor:pointer;transition:border-color var(--dur-2) var(--ease)}
+.per-todo:hover{border-color:var(--acento)}
+.per-todo:focus-visible{outline:none;border-color:var(--acento);box-shadow:var(--hz-ring)}
+/* Sin período elegido, "Toda la campaña" ES lo que está puesto: se marca como tal
+   en vez de dejar la tarjeta sin ninguna señal de estado. */
+.per-todo.activo{background:var(--c-pist);border-color:var(--c-pist)}
+
+/* En pantalla angosta el control toma la columna entera de la grilla de filtros
+   (eso lo hace css/responsive.css) y la tarjeta lo acompaña. */
+@media screen and (max-width:860px){
+  .per-pop{width:100%;max-width:none}
+}
+
+/* Sin js/periodo.js los dos campos se quedan en la fila de filtros, uno al lado del otro: es
+   el control nativo con el que el período se elige igual. Ahí el hueco del filtro tiene que
+   alcanzar para DOS campos de fecha y no para un botón, si no el año queda cortado. El
+   :has() distingue los dos casos solo: con el botón montado, la caja vuelve al ancho que le
+   dan gastos.css y horizon.css junto a sus hermanos. */
+.per:not(:has(.sel-boton)){display:flex;gap:6px;align-items:center;min-width:232px;flex-basis:232px}
+.isla .gfilter>.per:not(:has(.sel-boton)){min-width:232px;flex:1 1 232px}
+.per>input[type="date"]{flex:1 1 0;font-family:inherit;font-size:13px;padding:7px 9px;
+  box-sizing:border-box;border:1.5px solid var(--line);border-radius:var(--radius-input);
+  background:#fcfdfb;color:var(--teal);min-width:0}
+
+@media (prefers-reduced-motion: reduce){
+  .per-mes,.per-todo,.per-anio-nav{transition:none}
+}

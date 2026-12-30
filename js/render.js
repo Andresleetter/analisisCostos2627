@@ -69,9 +69,15 @@ function renderAll(){
   campOrdenadas.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=CAMPANIA_LABEL[c]||c;selCamp.appendChild(o);});
   if([...selCamp.options].some(o=>o.value===D.campania_actual)) selCamp.value=D.campania_actual;
   poblarFiltrosServicios();
-  // filtros de la pestaña Combustible (Mes / Tercero)
-  const selCMes=document.getElementById('cmes'); selCMes.querySelectorAll('option:not([value=ALL])').forEach(o=>o.remove());
-  D.combustible_meses.forEach(m=>{const o=document.createElement('option');o.value=m.k;o.textContent=m.lbl;selCMes.appendChild(o);});
+  // filtros de la pestaña Combustible (Período / Tercero)
+  // Período: DOS <input type="date">, el primer y el último día del rango. No hay opciones que
+  // poblar; lo único que se les pasa es hasta dónde llega el dato, para que el calendario del
+  // navegador no ofrezca días en los que no hubo ni un movimiento de gasoil. El botón con la
+  // grilla de meses que se ve en pantalla los maneja desde js/periodo.js.
+  if(D.combustible_fecha_min && D.combustible_fecha_max){
+    [document.getElementById('cfecha-desde'),document.getElementById('cfecha-hasta')].forEach(i=>{
+      i.min=isoFecha(D.combustible_fecha_min); i.max=isoFecha(D.combustible_fecha_max); });
+  }
   const selCTerc=document.getElementById('cterc'); selCTerc.querySelectorAll('option:not([value=ALL])').forEach(o=>o.remove());
   D.combustible_terceros.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;selCTerc.appendChild(o);});
   // Máquina: la lista llega ya resuelta y ordenada desde el modelo (D.combustible_maquinas, ver
@@ -2276,7 +2282,19 @@ let combIngAbierto = null;
 function escHtml(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escAttr(v){ return escHtml(v).replace(/"/g,'&quot;'); }
 function renderCombustible(){
-  const mesV=document.getElementById('cmes').value, mes=mesV==='ALL'?'ALL':parseInt(mesV);
+  // ---- Período: un rango de FECHAS ----
+  // Los dos <input type="date"> son la fuente, y la grilla de meses de js/periodo.js es un
+  // atajo que les escribe el día 1 y el último día del mes. Vacío de un lado = sin tope por ese
+  // lado; los dos vacíos = toda la campaña. periodoDe() (utils.js) normaliza —siempre
+  // desde <= hasta, aunque se carguen al revés— y estira el tope de arriba al final del día,
+  // porque un movimiento del mismo día quedaría afuera comparado contra su propia medianoche.
+  // enFecha() es el ÚNICO lugar que decide si un movimiento entra en el período.
+  const per = periodoDe(document.getElementById('cfecha-desde'), document.getElementById('cfecha-hasta'));
+  const enFecha = f => !!f && (!per.desde || f>=per.desde) && (!per.hasta || f<=per.hasta);
+  // Lo ANTERIOR al período: lo que ya estaba en el surtidor cuando arranca el recorte. Sin
+  // fecha de inicio no hay nada "antes" y el Stock Inicial es el de arranque de la campaña.
+  const antesDelPeriodo = f => !!per.desde && !!f && f < per.desde;
+  const r2 = v => Math.round(v*100)/100;
   const tercV=document.getElementById('cterc').value;
   const maqV=document.getElementById('cmaq').value;
   // Filtro de Movimiento: separa el consumo real de los prestamos y devoluciones de combustible.
@@ -2298,36 +2316,42 @@ function renderCombustible(){
   document.getElementById('comb-panel-ing').hidden = !verIngresos;
   document.getElementById('comb-panel-uso').hidden = soloIngresos;
 
-  // ---- KPI de balance: Ingreso vs Consumo del período (solo filtra por Mes, no por Tercero,
+  // ---- KPI de balance: Ingreso vs Consumo del período (solo filtra por Período, no por Tercero,
   // para comparar siempre el consumo TOTAL contra lo ingresado, sin importar qué tercero se mire
   // abajo en el detalle) ----
-  let ingresoMes=D.combustible_ingresos, consumoMes=D.combustible, transfMes=D.combustible_transferencias,
-      prestMes=D.combustible_prestamos_mov;
-  if(mes!=='ALL'){ ingresoMes=ingresoMes.filter(r=>r.mesnum===mes); consumoMes=consumoMes.filter(r=>r.mesnum===mes);
-    transfMes=transfMes.filter(r=>r.mesnum===mes); prestMes=prestMes.filter(r=>r.mesnum===mes); }
-  const totIngresoMes=ingresoMes.reduce((s,r)=>s+r.litros,0);
-  const totConsumoMes=consumoMes.reduce((s,r)=>s+r.litros,0);
+  // Se suma MOVIMIENTO POR MOVIMIENTO y no por los totales ya agrupados: los grupos del modelo
+  // son por mes y un rango de días cualquiera los parte al medio. Verificado contra el dato
+  // real: sin filtro, la suma de los movimientos da exactamente los mismos litros que la de
+  // los grupos (663.833,77 L de consumo y 657.500,00 L de ingreso), así que cambiar de camino
+  // no movió ningún número. El consumo sale de D.combustible_uso y no de D.combustible porque
+  // son los MISMOS movimientos y es la única de las dos colecciones que los trae adentro.
+  const litrosDe = (cols, dentro) => r2(cols.reduce((s,g)=>
+    s + (g.movs||[]).reduce((x,m)=> dentro(m.fecha) ? x+m.litros : x, 0), 0));
+  const totIngresoMes=litrosDe(D.combustible_ingresos, enFecha);
+  const totConsumoMes=litrosDe(D.combustible_uso, enFecha);
   // Transferencias del periodo, ya NETEADAS con signo en el modelo (ver js/data/combustible.js).
   // No son ni Ingreso ni Consumo, asi que no tienen KPI propio: entran solo en el Balance, que es
   // donde mueven stock. Con un par completo valen 0 y el Balance queda exactamente igual que antes.
-  const totTransfMes=transfMes.reduce((s,r)=>s+r.litros,0);
+  const totTransfMes=litrosDe(D.combustible_transferencias, enFecha);
   // Prestamos que SI mueven stock (los recibidos y las devoluciones que hacemos): entran al Balance
   // con su signo, igual que las transferencias, y nunca al KPI de Consumo. Un prestamo recibido es
   // gasoil que esta en el surtidor pero no es nuestro; el Balance lo tiene que ver, el Consumo no.
-  const totPrestMes=prestMes.reduce((s,r)=>s+r.litros,0);
+  const totPrestMes=litrosDe(D.combustible_prestamos_mov, enFecha);
 
   // Stock Inicial del período: para "Toda la Campaña" es el stock de arranque de la campaña
   // (D.stock_inicial_combustible, calculado en buildData desde las filas "Existencia inicial"
-  // de consultaInsumos); para un mes puntual es el stock que quedó acumulado al cierre del mes
-  // anterior (stock inicial + todo lo ingresado/consumido en los meses previos). Así el Balance
-  // de cada mes sigue naturalmente al del mes anterior en vez de recalcular desde cero.
-  // stockInicioDePeriodo() es generica (ver utils.js) — la reutiliza tambien Insumos.
-  // Las transferencias viajan por el lado del Ingreso del arrastre porque ya traen su signo: un par
-  // completo aporta 0 y una pata suelta aporta su signo real, sin necesidad de un tercer parametro.
-  const stockInicioPeriodo = stockInicioDePeriodo(mes, D.stock_inicial_combustible,
-    D.combustible_ingresos.concat(D.combustible_transferencias, D.combustible_prestamos_mov)
-      .map(r=>({mesnum:r.mesnum,cantidad:r.litros})),
-    D.combustible.map(r=>({mesnum:r.mesnum,cantidad:r.litros})));
+  // de consultaInsumos); con una fecha de inicio es ese stock base más todo lo que entró y
+  // salió ANTES de esa fecha, así el Balance de un período sigue naturalmente al del período
+  // anterior en vez de recalcular desde cero.
+  // NO usa stockInicioDePeriodo() de utils.js —que sigue sirviendo a Insumos— porque aquella
+  // corta por número de mes y acá el corte es un día concreto.
+  // Las transferencias y los préstamos viajan por el lado del Ingreso porque ya traen su signo:
+  // un par completo aporta 0 y una pata suelta aporta su signo real.
+  const stockInicioPeriodo = r2(D.stock_inicial_combustible
+    + litrosDe(D.combustible_ingresos, antesDelPeriodo)
+    + litrosDe(D.combustible_transferencias, antesDelPeriodo)
+    + litrosDe(D.combustible_prestamos_mov, antesDelPeriodo)
+    - litrosDe(D.combustible_uso, antesDelPeriodo));
   const balance=stockInicioPeriodo+totIngresoMes-totConsumoMes+totTransfMes+totPrestMes;
   // El pie del Balance solo menciona las transferencias cuando el neto NO es cero, o sea cuando hay
   // una pata sin su contraparte. Mientras cada traslado tenga su vuelta, no dice nada. Los
@@ -2339,15 +2363,19 @@ function renderCombustible(){
   // El bloque de KPI se pinta al final de la funcion, cuando ya se sabe que quedo seleccionado:
   // ver combPintarKpis mas abajo.
 
-  // ---- Ingresos de Combustible (arriba): solo respeta el filtro de Mes ----
+  // ---- Ingresos de Combustible (arriba): solo respeta el filtro de Período ----
   // Cada proveedor arrastra ademas sus MOVIMIENTOS individuales (D.combustible_ingresos los trae
   // desde el modelo, ver js/data/combustible.js): la fila se despliega y muestra compra por compra,
-  // igual que el Consumo. Al agrupar varios meses en "Toda la Campaña" los movimientos de cada mes
-  // se concatenan — nunca se vuelven a sumar litros desde los movimientos, el total sigue saliendo
-  // de los grupos del modelo.
+  // igual que el Consumo. Los grupos del modelo son por mes y el período puede cortar un mes al
+  // medio, así que se reagrupa desde los movimientos: los litros y la cantidad de compras salen
+  // de los que quedaron DENTRO del período, nunca del total del grupo.
   const byIng={};
-  ingresoMes.forEach(r=>{ if(!byIng[r.quien]) byIng[r.quien]={quien:r.quien,n:0,litros:0,movs:[]};
-    const o=byIng[r.quien]; o.n+=r.n; o.litros+=r.litros; o.movs=o.movs.concat(r.movs||[]); });
+  D.combustible_ingresos.forEach(g=>{
+    const movs=(g.movs||[]).filter(m=>enFecha(m.fecha));
+    if(!movs.length) return;
+    if(!byIng[g.quien]) byIng[g.quien]={quien:g.quien,n:0,litros:0,movs:[]};
+    const o=byIng[g.quien]; o.n+=movs.length;
+    o.litros+=movs.reduce((s,m)=>s+m.litros,0); o.movs=o.movs.concat(movs); });
   const rowsIng=Object.values(byIng)
     .map(r=>({...r, litros:Math.round(r.litros*100)/100,
       movs:r.movs.slice().sort((a,b)=>(b.fecha-a.fecha)||(b.litros-a.litros))}))
@@ -2374,12 +2402,16 @@ function renderCombustible(){
   // agrupación evita que la tabla filtrada y la sin filtrar se calculen de dos maneras distintas;
   // los litros son los mismos valores, así que "Toda la Campaña" da exactamente el mismo total que
   // el KPI de Consumo.
-  const usoMes = mes==='ALL' ? D.combustible_uso : D.combustible_uso.filter(g=>g.mesnum===mes);
+  // Los grupos ya NO se recortan por mes: el período se aplica movimiento por movimiento, en el
+  // forEach de abajo, junto con los filtros de Tercero y Máquina. Así un rango que corta un mes
+  // al medio deja justo los movimientos de esos días y no el mes entero.
+  const usoMes = D.combustible_uso;
   // "Labor Propia" sigue siendo el rótulo del FILTRO de Tercero (proveedor vacío) porque ese filtro
   // no cambió — lo que dejó de usarse es como etiqueta del uso del combustible en la tabla.
   const quienDeMov = m => m.tercero ? m.tercero : 'Labor Propia';
   const byUso={};
   usoMes.forEach(g=>{ g.movs.forEach(m=>{
+    if(!enFecha(m.fecha)) return;
     if(tercV!=='ALL' && quienDeMov(m)!==tercV) return;
     // Filtro de Máquina: por movimiento, igual que el de Tercero. m.maquinaId llega ya resuelto
     // desde el modelo — acá no se lee ninguna observación ni se reconoce ningún texto.
@@ -2435,7 +2467,7 @@ function renderCombustible(){
   const PREST_LABEL = {recibido:'Préstamo de ', otorgado:'Préstamo a ',
                        devuelto_por_ellos:'Devolución de ', devuelto_por_nosotros:'Devolución a '};
   const rowsP = !verPrestamos ? [] : (D.combustible_prestamos||[])
-    .filter(p=>mes==='ALL' || (p.fecha && p.fecha.getMonth()+1===mes))
+    .filter(p=>enFecha(p.fecha))
     .filter(p=>{
       const esDev = p.tipo==='devuelto_por_ellos' || p.tipo==='devuelto_por_nosotros';
       return tipoV==='ALL' || (tipoV==='prestamo' && !esDev) || (tipoV==='devolucion' && esDev);
@@ -2494,7 +2526,11 @@ function combArmarReporte(){
   if(!filtros) return;
   const texto = id => { const s=document.getElementById(id);
     return (s && s.selectedIndex>=0) ? s.options[s.selectedIndex].text : '—'; };
-  filtros.textContent='Mes: '+texto('cmes')+'   ·   Tercero: '+texto('cterc')
+  // El período no sale de texto(): son dos <select> y el rótulo tiene que ser el mismo que
+  // muestra el botón en pantalla, así que lo arma rotuloPeriodo() (js/utils.js) para los dos.
+  filtros.textContent='Período: '+rotuloPeriodo(document.getElementById('cfecha-desde'),
+      document.getElementById('cfecha-hasta'))
+    +'   ·   Tercero: '+texto('cterc')
     +'   ·   Máquina: '+texto('cmaq')+'   ·   Movimiento: '+texto('ctipo');
   // La misma fecha de archivo que muestra la chapita del encabezado (D.excel_actualizado), no la
   // Fecha Teorica de las OT: lo que interesa en un reporte es de que exportacion salio.

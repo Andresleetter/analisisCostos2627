@@ -235,10 +235,26 @@ function construirCombustible(combustibleRaw, existenciaInicial, indiceOTReferen
   // Coleccion propia, con la misma forma que Consumo e Ingresos (Mes + Tercero) pero con los litros
   // NETOS. Hoy da 0,00 en 8 movimientos: 2 prestamos (Seagro 2.000 L, El Fogon 1.000 L) y sus 2
   // devoluciones. render.js la suma al Balance y al arrastre mensual; nunca la muestra como consumo.
-  const combustible_transferencias = agruparComb(combRows.filter(esTransferencia));
+  // conMovs tambien aca: el filtro de Periodo recorta por FECHA y los grupos son por mes, asi
+  // que render.js necesita los movimientos sueltos para poder partir un mes al medio.
+  const combustible_transferencias = agruparComb(combRows.filter(esTransferencia), true);
   const combustible_transferencias_neto = Math.round(combustible_transferencias.reduce((s,c)=>s+c.litros,0)*100)/100;
   const combustible_transferencias_n = combustible_transferencias.reduce((s,c)=>s+c.n,0);
-  const combustible_meses=[...new Set(combustible.map(c=>c.mesnum))].sort((a,b)=>a-b).map(m=>({k:m,lbl:MES[m]}));
+  // Lo que necesita el selector de Periodo (js/periodo.js). Todo sale de combRows, o sea de
+  // TODOS los movimientos de gasoil —consumo, ingresos, transferencias y prestamos— y no solo
+  // del consumo: antes la lista de meses salia de `combustible`, que son solo egresos, y un mes
+  // en el que unicamente hubo una compra no se podia elegir aunque el KPI de Ingreso tuviera
+  // algo que mostrar. combRows ya descarto las filas sin fecha (ver su .filter), asi que
+  // ninguna de estas lineas puede leer getFullYear() de un null.
+  //  - combustible_periodos: los meses que de verdad tienen movimientos, con su anio
+  //    ('2026-03'). La grilla dibuja los doce casilleros siempre y apaga los que no estan aca.
+  //  - combustible_anios: hasta donde llegan las flechas de anio de la cabecera.
+  //  - fecha_min / fecha_max: los topes del calendario de los dos campos de fecha exacta.
+  const combustible_periodos=[...new Set(combRows.map(r=>
+    r.fecha.getFullYear()+'-'+('0'+(r.fecha.getMonth()+1)).slice(-2)))].sort();
+  const combustible_anios=[...new Set(combRows.map(r=>r.fecha.getFullYear()))].sort((a,b)=>a-b);
+  const combustible_fecha_min=combRows.length?new Date(Math.min.apply(null,combRows.map(r=>+r.fecha))):null;
+  const combustible_fecha_max=combRows.length?new Date(Math.max.apply(null,combRows.map(r=>+r.fecha))):null;
   const combustible_terceros=[...new Set(combustible.map(c=>c.quien))].sort((a,b)=>a.localeCompare(b,'es'));
   const combustible_litros_total = Math.round(combustible.reduce((s,c)=>s+c.litros,0)*100)/100;
   const combustible_n_total = combustible.reduce((s,c)=>s+c.n,0);
@@ -360,7 +376,7 @@ function construirCombustible(combustibleRaw, existenciaInicial, indiceOTReferen
     .sort((a,b)=>(b.les_debemos+b.nos_deben)-(a.les_debemos+a.nos_deben));
   // Neto en litros de los prestamos que SI mueven stock (los que no son transferencia). Entra en el
   // Balance por el mismo lado que las transferencias, con su signo: +1.500 cuando nos prestan.
-  const combustible_prestamos_mov = agruparComb(combRows.filter(esPrestamoStock));
+  const combustible_prestamos_mov = agruparComb(combRows.filter(esPrestamoStock), true);
   const combustible_prestamos_neto = Math.round(combustible_prestamos_mov.reduce((s2,c)=>s2+c.litros,0)*100)/100;
 
   // ---- Stock Inicial de combustible (dinámico) ----
@@ -378,7 +394,8 @@ function construirCombustible(combustibleRaw, existenciaInicial, indiceOTReferen
       unidades: num(row['unidades']), proveedor: String(row['proveedor']||'').trim() };
   });
   const stock_inicial_combustible = Math.round(combustible_existencia_inicial.reduce((s,r)=>s+r.unidades,0)*100)/100;
-  return {combustible,combustible_ingresos,combustible_meses,combustible_terceros,
+  return {combustible,combustible_ingresos,combustible_periodos,combustible_anios,
+    combustible_fecha_min,combustible_fecha_max,combustible_terceros,
     combustible_litros_total,combustible_n_total,
     combustible_ingresos_litros_total,combustible_ingresos_n_total,
     combustible_uso,combustible_maquinas,combustible_por_ot,

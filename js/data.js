@@ -56,7 +56,8 @@ function buildData(raw, proyecciones, insumos, presupuestoInfra, recetas, receta
   // indice_ot_referencia vincula cada movimiento de combustible con la OT que lo genero
   // (consultaInsumos.referenciaOrigen = consultaOT.referencia). Se arma una sola vez en
   // construirBaseOT y se pasa explicitamente: combustible.js no lee consultaOT por su cuenta.
-  const {combustible,combustible_ingresos,combustible_meses,combustible_terceros,
+  const {combustible,combustible_ingresos,combustible_periodos,combustible_anios,
+    combustible_fecha_min,combustible_fecha_max,combustible_terceros,
     combustible_litros_total,combustible_n_total,
     combustible_ingresos_litros_total,combustible_ingresos_n_total,combustible_uso,combustible_maquinas,
     combustible_por_ot,
@@ -111,7 +112,8 @@ function buildData(raw, proyecciones, insumos, presupuestoInfra, recetas, receta
     // "Costo Ejecutado" del Resumen Ejecutivo (que ahora muestra el de la campania seleccionada):
     // se conserva calculado y expuesto para cualquier consumidor que necesite el total.
     costo_total_consolidado,costo_por_campania,
-    combustible,combustible_litros_total,combustible_n_total,combustible_meses,combustible_terceros,
+    combustible,combustible_litros_total,combustible_n_total,
+    combustible_periodos,combustible_anios,combustible_fecha_min,combustible_fecha_max,combustible_terceros,
     combustible_ingresos,combustible_ingresos_litros_total,combustible_ingresos_n_total,
     combustible_uso,combustible_maquinas,combustible_por_ot,
     combustible_transferencias,combustible_transferencias_neto,combustible_transferencias_n,

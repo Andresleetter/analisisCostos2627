@@ -107,8 +107,9 @@
    en partes iguales, igual que los 3 de Insumos. La barra NO lleva nota de contexto (.fnote): los
    propios selects ya dicen qué está filtrado, y su texto —de largo variable, ej. el nombre de un
    contratista— movía el ancho de los selects cada vez que cambiaba el filtro. */
-#cmes, #cterc, #cmaq,
-.gfilter>.sel[data-sel="cmes"],.gfilter>.sel[data-sel="cterc"],.gfilter>.sel[data-sel="cmaq"]{flex:1 1 170px;min-width:150px}
+#cterc, #cmaq,
+.gfilter>.per,
+.gfilter>.sel[data-sel="cterc"],.gfilter>.sel[data-sel="cmaq"]{flex:1 1 170px;min-width:150px}
 /* ---- Servicios · Detalle por Servicio desplegable ---- */
 /* Fila clicable que despliega las OT que componen ese servicio. Mismos tonos y mismo caret
    (.ip-caret) que el detalle de parcelas de la Auditoría y el Consumo de Combustible, para que el

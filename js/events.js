@@ -252,7 +252,12 @@ document.addEventListener('DOMContentLoaded', function(){
     avLaborAbierta = (avLaborAbierta===clave) ? null : clave;
     renderAvanceDetalladoCultivo();
   });
-  document.getElementById('cmes').addEventListener('change', renderCombustible);
+  // Período: los dos campos de fecha del rango. Son los mismos dos que js/periodo.js muestra
+  // bajo "Fechas exactas", así que este listener cubre tanto el tecleo a mano como la grilla
+  // de meses — la grilla no hace otra cosa que escribirles la fecha. Al elegir desde la
+  // grilla se dispara UN solo change, sobre el segundo, para no dibujar el módulo dos veces.
+  document.getElementById('cfecha-desde').addEventListener('change', renderCombustible);
+  document.getElementById('cfecha-hasta').addEventListener('change', renderCombustible);
   document.getElementById('cterc').addEventListener('change', renderCombustible);
   // Máquina: mismo alcance que Mes y Tercero — filtra por movimiento y vuelve a dibujar la tabla
   // de Consumo. La máquina llega resuelta desde el modelo; acá no se interpreta ningún texto.
